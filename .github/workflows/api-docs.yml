@@ -1,5 +1,6 @@
 # Publishes the API documentation (CD-29): a static Swagger UI page built from
 # docs/openapi.yaml, deployed to GitHub Pages at https://soltaniheb23.github.io/ClinicDesk/.
+# The same site also has the case study (CD-32), built from docs/case-study.md, at /case-study/.
 # One-time setup by hand: Settings > Pages > Source: GitHub Actions.
 # Pull requests do not deploy; the CI workflow lints the spec and checks it against the routes.
 name: API docs
@@ -9,6 +10,7 @@ on:
     branches: [main]
     paths:
       - docs/openapi.yaml
+      - docs/case-study.md
       - docs/api-site/**
       - redocly.yaml
       - .github/workflows/api-docs.yml
