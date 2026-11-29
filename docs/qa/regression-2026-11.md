@@ -27,85 +27,108 @@ Known risk: 4 client tests can time out on a cold first run (N6 in
 
 15 rows in [the bug triage](bug-triage.md): **0 Must**, 5 Should, 8 Could, 2 done items
 verified and closed. Fixed in CD-27: B3, N1 and the B1/B2 wording in the docs (B1 and B2
-themselves were fixed by hand in the dashboards). Moved: B4 (CD-31), B5 and B6 (CD-26). Open:
+themselves were fixed by hand in the dashboards). Moved: B4 (CD-31); B5 and B6 to CD-26, which handed them on to CD-52 and CD-53 after the
+incident drill ([post-mortem](../post-mortems/2026-11-29-bad-mongodb-uri.md)). Open:
 N2, N4, N5, N6, N7.
 
-## Manual run (to be filled in by the user)
+## Manual run
 
-Follow [the manual test script](manual-test-script.md). Staging for everything except the
-production smoke test; made-up test data only. Tick a case when it passes; for a failure,
-write the case ID and what happened under "Failures", and add a row to
-[the bug triage](bug-triage.md).
+A short pass of 10 steps, run by the project owner on 2026-11-29. Each step covers one or more
+cases from [the manual test script](manual-test-script.md). Cases that were not part of this
+pass are marked "not run in this pass"; none of them is counted as passed.
 
-- Tester:
-- Date:
-- Staging commit (`/health` release):
-- Production commit (`/health` release):
+- **Tester:** project owner
+- **Date:** 2026-11-29
+- **Environment:** staging, plus the production smoke test (P-01, P-02)
+- **Result:** **10/10 steps passed, no failures**
+- Staging and production commits (`/health` release): not recorded for this pass
+
+| Step | What was done | Cases | Result |
+|---|---|---|---|
+| 1 | Register, log out, log in | C-01, C-02 | pass |
+| 2 | Create a ticket | C-04 | pass |
+| 3 | Upload a PNG; a renamed `.txt` is refused | C-05 (PNG part only), C-06 | pass |
+| 4 | The customer comments and does not see the agent's internal note | C-09, AG-07 | pass |
+| 5 | The agent assigns the ticket to themselves | AG-04 | pass |
+| 6 | Status open → in progress → resolved | AG-05 | pass |
+| 7 | An admin deactivates and reactivates a user | AD-03 | pass |
+| 8 | The audit log and the metrics page show those actions | AD-06, AD-07 | pass |
+| 9 | A customer opens `/admin/users` and is sent away | AC-01 | pass |
+| 10 | Production: `/health`, login, ticket list | P-01, P-02 | pass |
+
+### Cases
+
+`[x]` passed in this pass. `[ ]` not run in this pass (or only partly run).
 
 
-### Customer
+#### Customer
 
-- [ ] C-01 Register a new customer
-- [ ] C-02 Log out and log in, wrong password
-- [ ] C-03 Create a ticket: validation errors
-- [ ] C-04 Create a ticket
-- [ ] C-05 Attach a PNG and a PDF
-- [ ] C-06 A renamed .txt file is refused
-- [ ] C-07 A file over 2 MB is refused
-- [ ] C-08 Search and filter own tickets
-- [ ] C-09 Comment, and never see internal notes
-- [ ] C-10 Close own resolved ticket
-- [ ] C-11 Email to the customer on a staff reply (Mailtrap)
+- [x] C-01 Register a new customer: pass (step 1)
+- [x] C-02 Log out and log in, wrong password: pass (step 1)
+- [ ] C-03 Create a ticket: validation errors: not run in this pass
+- [x] C-04 Create a ticket: pass (step 2)
+- [ ] C-05 Attach a PNG and a PDF: partly run; the PNG upload passed (step 3), the PDF upload was not run in this pass
+- [x] C-06 A renamed .txt file is refused: pass (step 3)
+- [ ] C-07 A file over 2 MB is refused: not run in this pass
+- [ ] C-08 Search and filter own tickets: not run in this pass
+- [x] C-09 Comment, and never see internal notes: pass (step 4)
+- [ ] C-10 Close own resolved ticket: not run in this pass
+- [ ] C-11 Email to the customer on a staff reply (Mailtrap): not run in this pass
 
-### Agent
+#### Agent
 
-- [ ] AG-01 Ticket list: search, filters, sorting, pagination
-- [ ] AG-02 SLA badges and the SLA filter
-- [ ] AG-03 Ticket detail
-- [ ] AG-04 Assign to me and unassign
-- [ ] AG-05 Status workflow
-- [ ] AG-06 A forbidden transition is refused
-- [ ] AG-07 Internal note and public reply
-- [ ] AG-08 Emails to staff (Mailtrap)
+- [ ] AG-01 Ticket list: search, filters, sorting, pagination: not run in this pass
+- [ ] AG-02 SLA badges and the SLA filter: not run in this pass
+- [ ] AG-03 Ticket detail: not run in this pass
+- [x] AG-04 Assign to me and unassign: pass (step 5)
+- [x] AG-05 Status workflow: pass (step 6)
+- [ ] AG-06 A forbidden transition is refused: not run in this pass
+- [x] AG-07 Internal note and public reply: pass (step 4)
+- [ ] AG-08 Emails to staff (Mailtrap): not run in this pass
 
-### Admin
+#### Admin
 
-- [ ] AD-01 Create a user
-- [ ] AD-02 Change a role
-- [ ] AD-03 Deactivate and reactivate
-- [ ] AD-04 Self-protection and the last-admin rule
-- [ ] AD-05 Assign a ticket to another agent
-- [ ] AD-06 Audit log entries
-- [ ] AD-07 Metrics page and ranges
-- [ ] AD-08 Delete any attachment
+- [ ] AD-01 Create a user: not run in this pass
+- [ ] AD-02 Change a role: not run in this pass
+- [x] AD-03 Deactivate and reactivate: pass (step 7)
+- [ ] AD-04 Self-protection and the last-admin rule: not run in this pass
+- [ ] AD-05 Assign a ticket to another agent: not run in this pass
+- [x] AD-06 Audit log entries: pass (step 8)
+- [x] AD-07 Metrics page and ranges: pass (step 8)
+- [ ] AD-08 Delete any attachment: not run in this pass
 
-### Access control
+#### Access control
 
-- [ ] AC-01 A customer cannot open admin pages
-- [ ] AC-02 A customer cannot open another customer's ticket
-- [ ] AC-03 An agent cannot open admin pages
-- [ ] AC-04 A deactivated user is signed out
-- [ ] AC-05 Logged-out access
+- [x] AC-01 A customer cannot open admin pages: pass (step 9)
+- [ ] AC-02 A customer cannot open another customer's ticket: not run in this pass
+- [ ] AC-03 An agent cannot open admin pages: not run in this pass
+- [ ] AC-04 A deactivated user is signed out: not run in this pass
+- [ ] AC-05 Logged-out access: not run in this pass
 
-### Responsive
+#### Responsive
 
-- [ ] R-01 Ticket list at 360 px
-- [ ] R-02 Ticket detail and forms at 360 px
-- [ ] R-03 200% zoom
+- [ ] R-01 Ticket list at 360 px: not run in this pass
+- [ ] R-02 Ticket detail and forms at 360 px: not run in this pass
+- [ ] R-03 200% zoom: not run in this pass
 
-### Production smoke test
+#### Production smoke test
 
-- [ ] P-01 Health shows production and the release
-- [ ] P-02 Login and ticket list on production
-- [ ] P-03 No new Sentry issues
+- [x] P-01 Health shows production and the release: pass (step 10)
+- [x] P-02 Login and ticket list on production: pass (step 10)
+- [ ] P-03 No new Sentry issues: not run in this pass
+
+Summary: 14 cases passed, 1 partly run (C-05), 23 not run in this pass, 0 failed.
 
 ### Failures
 
+None in this pass.
+
 | Case ID | What happened | Triage row |
 |---|---|---|
-| | | |
+| — | — | — |
 
 ### Sign-off
 
-- [ ] Every case above is ticked or has a row under "Failures".
-- [ ] No open Must item in [the bug triage](bug-triage.md).
+- [ ] Every case above is ticked or has a row under "Failures". **Not yet:** C-05 (PDF part)
+  and the 23 cases not run in this pass are left for the next full run.
+- [x] No open Must item in [the bug triage](bug-triage.md).
