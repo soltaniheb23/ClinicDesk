@@ -303,6 +303,7 @@ Tests and checks, in each folder: `npm run lint` and `npm test`; the client also
 - [qa/bug-triage.md](docs/qa/bug-triage.md): every known problem with its priority and status (CD-27)
 - [qa/manual-test-script.md](docs/qa/manual-test-script.md): the end-to-end manual test cases for customer, agent and admin flows
 - [qa/regression-2026-11.md](docs/qa/regression-2026-11.md): the results of the November 2026 regression pass
+- [post-mortems/](docs/post-mortems/README.md): blameless post-mortems with a template, starting with the [2026-11-29 bad `MONGODB_URI` drill](docs/post-mortems/2026-11-29-bad-mongodb-uri.md) (CD-26)
 - [design-tokens.md](docs/design-tokens.md): colors, typography, spacing and breakpoints
 - [responsive/](docs/responsive/README.md): responsive layout rules and screenshots
 - [wireframes/](docs/wireframes/README.md): the original wireframes of the five main screens

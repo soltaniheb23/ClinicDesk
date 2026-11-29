@@ -123,6 +123,25 @@ fast-forward (and, in a rollback, back to an earlier good commit).
 7. **Note the released commit:** `git rev-parse --short origin/release`. Write it on the Trello
    card or in the release notes. It is the "last good commit" for the next rollback.
 
+### After changing an environment variable or secret
+
+A change in the Render dashboard (for example `MONGODB_URI`, `JWT_SECRET`, `SMTP_*`) starts a
+deploy of its own, with or without a release. Before changing a secret, keep the current
+value somewhere private, so it can be put back at once.
+
+1. **Watch the deploy until it is Live** (Render, the service, **Events**). Do not leave it
+   running unwatched.
+2. **Check the logs** for `Connected to MongoDB` and `ClinicDesk API listening on port …`. A
+   `Startup error: …` line means the new instance stopped.
+3. **Check `/health`**: `environment` and `release` as expected.
+4. **A failed deploy is not harmless.** Render keeps the previous instance running, so
+   production still works, but with the old configuration, and the dashboard now holds a value
+   it cannot start with. Sentry does not report startup errors yet (CD-52), and `/health` does
+   not check the database (CD-53), so neither will warn you. Fix the value and redeploy before
+   anything restarts the service; a restart, crash or new deploy would start with the bad
+   value and take production down. This is what the
+   [2026-11-29 drill](post-mortems/2026-11-29-bad-mongodb-uri.md) showed.
+
 ## Rollback
 
 Roll back when production is broken and the previous release worked. Do the steps in this
@@ -156,7 +175,13 @@ bring the bad commit back.
      and the `release` of `<good-sha>` (its first 7 characters);
    - the smoke test passes: log in, the ticket list loads;
    - Sentry shows no new issues with environment `production` after the rollback.
-5. **The database.** Rolling back code does not roll back data. Atlas free (M0) clusters have
+5. **After changing an environment variable or secret** (a bad configuration, not a bad
+   commit): rolling back the code is not the fix. Put back the last working value, redeploy,
+   and follow [After changing an environment variable or secret](#after-changing-an-environment-variable-or-secret):
+   watch the deploy until **Live**, check the logs for `Connected to MongoDB`, and check
+   `/health`. A failed deploy means production still runs the old configuration; fix it before
+   anything restarts the service ([post-mortem](post-mortems/2026-11-29-bad-mongodb-uri.md)).
+6. **The database.** Rolling back code does not roll back data. Atlas free (M0) clusters have
    **no automatic backups**, so the only way back is a dump taken before the release (release
    checklist, step 3). Restore it only when the bad release damaged data, and only after the
    code is rolled back, with the commands in
@@ -200,7 +225,7 @@ The archive holds users (with password hashes), tickets, comments, attachments (
 the audit log. Store it **outside the repository**, somewhere private and encrypted, and
 delete old ones when they are no longer needed. Never commit it.
 
-**Restore** (only after the code is rolled back, see step 5 of the rollback):
+**Restore** (only after the code is rolled back, see step 6 of the rollback):
 
 ```sh
 mongorestore --uri="$PROD_MONGODB_URI" --gzip --drop \
