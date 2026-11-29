@@ -44,6 +44,18 @@ function corsAllowlist(allowedOrigins) {
   };
 }
 
+// The /health answer. `environment` is the same tag Sentry uses (SENTRY_ENVIRONMENT, else
+// NODE_ENV, src/monitoring/sentry.js). `release` is the short commit that Render deployed
+// (RENDER_GIT_COMMIT, set by Render), or null where it is not set (local, tests).
+function healthBody(env) {
+  const commit = env.RENDER_GIT_COMMIT?.trim();
+  return {
+    status: 'ok',
+    environment: env.SENTRY_ENVIRONMENT?.trim() || env.NODE_ENV || 'development',
+    release: commit ? commit.slice(0, 7) : null,
+  };
+}
+
 // Builds the API. `env` is read once, here. `rateLimit` is passed to createLimiters
 // (src/security/rateLimit.js): tests use it for small limits and fresh counters.
 // `mailTransport` replaces the SMTP transport (tests inject a fake; docs/notifications.md).
@@ -93,9 +105,13 @@ function createApp({
 
   app.use(corsAllowlist(new Set(parseClientOrigins(env.CLIENT_ORIGIN))));
 
-  // Outside the API prefix, so the health check is never rate limited.
+  // Outside the API prefix, so the health check is never rate limited. It names the
+  // environment and the deployed commit (CD-28, docs/deployment.md), so a release or a
+  // rollback can be checked with one request. Only these two values: never a secret, the
+  // hostname, the database name or a connection string. Read once, here.
+  const health = healthBody(env);
   app.get('/health', (_request, response) => {
-    response.json({ status: 'ok' });
+    response.json(health);
   });
 
   // Limits run before the body is parsed. A request counts toward the global limit and,

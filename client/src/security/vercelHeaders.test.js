@@ -1,8 +1,10 @@
 // Security headers for the deployed client (CD-24, docs/security-review.md). vercel.json is
 // JSON and cannot hold comments, so the rules for it live here:
-// - connect-src must list the API origin the production build talks to (VITE_API_URL on
-//   Vercel). If the Render URL changes, update connect-src in vercel.json, or every API call
-//   is blocked by the browser.
+// - connect-src must list the API origin each deployed build talks to (VITE_API_URL on
+//   Vercel). There are two (CD-28, docs/deployment.md): the staging API and the production
+//   API. Both Vercel projects deploy this same vercel.json, so both origins are listed. If a
+//   Render URL changes, update connect-src in vercel.json, or every API call is blocked by the
+//   browser. Never guess a URL: copy it from the Render dashboard.
 // - connect-src also lists Sentry's ingest hosts (CD-25, docs/monitoring.md), and nothing
 //   else: the browser SDK sends error events there when VITE_SENTRY_DSN is set. These three
 //   are the only wildcards allowed anywhere in the policy.
@@ -12,9 +14,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The real Render service URL (VITE_API_URL on Vercel). When the Render service URL
-// changes, change connect-src in client/vercel.json and this constant together.
-const API_ORIGIN = 'https://clinicdesk-api-2uh0.onrender.com';
+// The real Render service URLs (VITE_API_URL on Vercel). When a Render service URL changes,
+// change connect-src in client/vercel.json and these constants together.
+// Staging: Render service clinicdesk-api, deploys from main.
+const STAGING_API_ORIGIN = 'https://clinicdesk-api-2uh0.onrender.com';
+// Production: Render service clinicdesk-api-prod, deploys from release.
+const PRODUCTION_API_ORIGIN = 'https://clinicdesk-0g2v.onrender.com';
 
 // Sentry's ingest hosts (CD-25): the DSN's host is o<org>.ingest[.<region>].sentry.io.
 const SENTRY_INGEST_HOSTS = [
@@ -58,8 +63,16 @@ describe('vercel.json security headers', () => {
     expect(csp['frame-ancestors']).toEqual(["'none'"]);
   });
 
-  it('lets the app call itself, the API origin and Sentry ingest, nothing else', () => {
-    expect(csp['connect-src']).toEqual(["'self'", API_ORIGIN, ...SENTRY_INGEST_HOSTS]);
+  it('lets the app call itself, the staging and production APIs and Sentry ingest, nothing else', () => {
+    expect(csp['connect-src']).toEqual([
+      "'self'",
+      STAGING_API_ORIGIN,
+      PRODUCTION_API_ORIGIN,
+      ...SENTRY_INGEST_HOSTS,
+    ]);
+    expect(headers['Content-Security-Policy']).toContain(
+      `connect-src 'self' ${STAGING_API_ORIGIN} ${PRODUCTION_API_ORIGIN} ${SENTRY_INGEST_HOSTS.join(' ')};`,
+    );
   });
 
   it('allows no wildcard in connect-src except the Sentry ingest hosts', () => {
