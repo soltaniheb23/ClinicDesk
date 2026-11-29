@@ -16,9 +16,10 @@ const registerSchema = z.object({ name, email, password: newPassword });
 
 const loginSchema = z.object({ email, password: loginPassword });
 
-// TEMPORARY (DEBUG_CLIENT_IP=true, see README "Security"): one line per failed login with
-// what the rate limiter could use as the client IP, to confirm the Render and Cloudflare
-// setup. Never the body, email, password or any other header. Remove once confirmed.
+// TEMPORARY (DEBUG_CLIENT_IP=true, see docs/deployment.md "Server settings reference"): one
+// line per failed login with what the rate limiter could use as the client IP, to confirm the
+// Render and Cloudflare setup. Never the body, email, password or any other header. Remove
+// once confirmed.
 function logClientIp(request) {
   if (!request.app.get('debugClientIp')) return;
   // JSON.stringify escapes newlines in header values, so a client cannot forge log lines.
