@@ -315,7 +315,7 @@ with comments. The security background is in the [security review](security-revi
 | `APP_URL` | none | The client's http(s) URL, used for the ticket link in emails (for example `https://clinicdesk.vercel.app`). |
 | `JWT_SECRET` | none | At least 32 characters in production. |
 | `SENTRY_DSN` | none (off) | Sentry DSN for error monitoring ([monitoring](monitoring.md)). Must be an `https://` URL, or the server stops at startup. Set it in the Render dashboard only. |
-| `SENTRY_ENVIRONMENT` | `NODE_ENV` | Optional environment tag in Sentry, for example `staging`. |
+| `SENTRY_ENVIRONMENT` | `NODE_ENV` | Environment tag in Sentry and in `GET /health`. Set it on Render (`staging` or `production`): both services run with `NODE_ENV=production`, so without it they look the same. |
 | `RATE_LIMIT_LOGIN_MAX`, `RATE_LIMIT_LOGIN_WINDOW_MS` | 10 per 15 minutes | Failed logins per IP. Successful logins are not counted. |
 | `RATE_LIMIT_REGISTER_MAX`, `RATE_LIMIT_REGISTER_WINDOW_MS` | 5 per hour | Registrations per IP. |
 | `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_GLOBAL_WINDOW_MS` | 300 per 15 minutes | All `/api/v1` requests per IP (`/health` is never limited). |
