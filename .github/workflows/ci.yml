@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # release is the production branch (docs/deployment.md). It only ever moves by fast-forward
+  # to a commit of main, so nobody opens a PR into it; this catches one opened by mistake.
   pull_request:
-    branches: [main]
+    branches: [main, release]
   push:
     branches: [main]
 
