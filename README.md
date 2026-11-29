@@ -300,6 +300,9 @@ Tests and checks, in each folder: `npm run lint` and `npm test`; the client also
 - [monitoring.md](docs/monitoring.md): Sentry setup, what is reported and what is removed
 - [security-review.md](docs/security-review.md): OWASP Top 10 review, rate-limit client key, findings
 - [testing.md](docs/testing.md): what CI runs, server coverage, client testing notes
+- [qa/bug-triage.md](docs/qa/bug-triage.md): every known problem with its priority and status (CD-27)
+- [qa/manual-test-script.md](docs/qa/manual-test-script.md): the end-to-end manual test cases for customer, agent and admin flows
+- [qa/regression-2026-11.md](docs/qa/regression-2026-11.md): the results of the November 2026 regression pass
 - [design-tokens.md](docs/design-tokens.md): colors, typography, spacing and breakpoints
 - [responsive/](docs/responsive/README.md): responsive layout rules and screenshots
 - [wireframes/](docs/wireframes/README.md): the original wireframes of the five main screens
