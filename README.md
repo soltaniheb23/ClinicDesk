@@ -1,303 +1,310 @@
 # ClinicDesk
 
+A helpdesk for a small clinic: staff report IT, facility and account problems as tickets, and
+agents work them through a clear status workflow with SLA timers, internal notes and an audit
+log.
+
 [![CI](https://github.com/soltaniheb23/ClinicDesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soltaniheb23/ClinicDesk/actions/workflows/ci.yml)
+[![API docs](https://github.com/soltaniheb23/ClinicDesk/actions/workflows/api-docs.yml/badge.svg?branch=main)](https://soltaniheb23.github.io/ClinicDesk/)
 
-A helpdesk and ticketing app for a small clinic, built as a simulation of a real
-software project: sprints, tickets, pull requests, CI/CD, and a client change request.
+**Live demo:** <https://clinic-desk-b9eh.vercel.app> · **API docs:**
+<https://soltaniheb23.github.io/ClinicDesk/>
+The API runs on Render's free plan and sleeps when idle, so the first request can take up to
+about a minute.
 
-## Problem
-Clinic staff send support requests by phone and email, and requests get lost.
-ClinicDesk gives them one place to create, track, and resolve tickets.
+**Try it:** register as a customer and create a ticket. Agent and admin roles are given by an
+admin, so staff features are not open to self-registration.
 
-## Planned features
-- Role-based access: Customer, Agent, Admin
-- Ticket workflow: Open > In Progress > Waiting > Resolved > Closed
-- Comments, internal notes, and file attachments
-- Agent dashboard with filters and search
-- Email notifications and SLA timers
-- Audit log of important actions
-- Team metrics page for admins: open tickets, average resolution time, SLA and tickets per agent
+![The ticket list as an agent: a title search for "printer", status, priority, category, assignee and sort filters, and a table of tickets with status and priority badges, assignee and created date](docs/responsive/ticket-list-1280.png)
 
-## Tech stack
-**In use:** React, React Router, Vite, Node.js, Express, Jest, Supertest, Vitest, ESLint, Prettier, GitHub Actions, Sentry (error monitoring, off without a DSN)
+**Status:** v1 complete: built in 6 weeks as a simulated mini company (sprints, PRs, CI/CD,
+change requests, production release). Tracked on Trello as tickets CD-1 to CD-49 in sprints
+0, 1, 2 and Release Week; v1 is CD-1 to CD-36 plus the bug fixes CD-46 and CD-47, and the
+rest is the [roadmap](#roadmap-v2).
 
-**Planned:** MongoDB Atlas data integration, Tailwind CSS, Playwright
+## Highlights
 
-## Getting started
+- **3 roles** (customer, agent, admin), enforced by the API on every request; every protected
+  route is tested against every role.
+- **5-step ticket workflow** (open, in progress, waiting, resolved, closed) with guarded
+  updates: a change made by someone else in the meantime is a `409`, never a silent overwrite.
+- **SLA timers per priority**, from 1 h first response and 4 h resolution (urgent) to 24 h and
+  120 h (low), with "due soon" and "breached" states and an SLA filter for agents.
+- **1,059 server tests** (Jest, Supertest, in-memory MongoDB) and **284 client tests**
+  (Vitest, Testing Library); CI fails below 80% server coverage (currently 97.85% of
+  statements).
+- **Attachments checked by content**: PNG, JPEG or PDF detected from the file's first bytes,
+  2 MB per file, 3 per upload, 5 per ticket, served only through the ticket's access check.
+- **Security review against the OWASP Top 10**: helmet with a JSON-only CSP, an exact CORS
+  allowlist, and rate limits (10 failed logins per 15 minutes per client).
+- **Append-only audit log** of 9 kinds of actions (logins, failed logins, status, assignment,
+  attachment and user changes), readable by admins only.
+- **Two environments with a written rollback**: staging from `main`, production from
+  `release`; `GET /health` shows the environment and the deployed commit. 23 API operations
+  documented in OpenAPI, and a test fails when the spec and the routes differ.
 
-Use the current Node.js LTS release and npm.
+## Features
 
-Install dependencies in separate terminals:
+The problem: clinic staff sent support requests by phone and email, and requests got lost.
+ClinicDesk gives them one place to create, track and resolve tickets.
 
-```sh
-cd server
-npm ci
-cp .env.example .env
-npm run dev
+Everything below is built and deployed. Planned work is under [Roadmap (v2)](#roadmap-v2).
+
+**Customers**
+
+- Register, log in and log out; the session ends when the tab is closed.
+  ([roles and permissions](docs/roles-and-permissions.md))
+- Create tickets with a title, description, category and priority, and see only their own
+  tickets. ([ticket list](docs/ticket-list.md))
+- Filter, search and sort their tickets, and page through them. ([ticket list](docs/ticket-list.md))
+- Comment on their own tickets until they are closed; internal notes are never shown to them.
+  ([comments](docs/comments.md))
+- Attach files to their own tickets, download them, and delete the files they uploaded.
+  ([attachments](docs/attachments.md))
+- Close their own ticket once it is resolved. ([status workflow](docs/status-workflow.md))
+- Get an email when staff reply (when email is on). ([notifications](docs/notifications.md))
+
+**Agents** (everything customers can do, on all tickets)
+
+- See all tickets, filter by assignee (`me`, unassigned, a person) and by SLA state.
+  ([ticket list](docs/ticket-list.md), [SLA](docs/sla.md))
+- Move tickets through the workflow and reopen resolved ones.
+  ([status workflow](docs/status-workflow.md))
+- Claim a ticket or release their own. ([assignment](docs/assignment.md))
+- Write internal notes that customers never see; the first public reply stops the
+  first-response timer. ([comments](docs/comments.md), [SLA](docs/sla.md))
+- Get an email for new tickets and customer replies (when email is on).
+  ([notifications](docs/notifications.md))
+
+**Admins** (everything agents can do)
+
+- Assign tickets to any active agent or admin. ([assignment](docs/assignment.md))
+- Manage users: create users with any role, change roles, deactivate and reactivate, with
+  safeguards for their own account and the last admin. ([user management](docs/user-management.md))
+- Read the audit log with filters by action, person, type and date. ([audit log](docs/audit-log.md))
+- See team metrics: open tickets, average resolution time, SLA counts and tickets per agent
+  for 7, 30 or 90 days or all time. ([metrics](docs/metrics.md))
+- Delete any attachment, and send a Sentry test error. ([attachments](docs/attachments.md),
+  [monitoring](docs/monitoring.md))
+
+**For everyone:** a responsive layout from 360 px phones to desktop, also at 200% zoom
+([responsive](docs/responsive/README.md)).
+
+### Screenshots
+
+The screenshots were captured for CD-36 (responsive layout) with sample data, before the SLA
+badges, attachments and the metrics page were added, so those parts are not shown.
+
+| Ticket detail (agent, desktop) | Ticket detail (phone, 360 px) |
+|---|---|
+| ![Ticket detail as an agent: an urgent ticket in progress with a status select and Change status button, "Assigned to Lena Berg" with an Unassign me button, the description, and a comment thread where the agent's internal note is highlighted](docs/responsive/ticket-detail-1280.png) | <img src="docs/responsive/ticket-detail-360.png" width="220" alt="The same ticket detail on a 360 px phone screen: the status control, assignment, description and comments stacked in one column"> |
+
+![The New ticket form as a customer: title, description, category and priority fields with Submit and Cancel buttons](docs/responsive/create-ticket-1280.png)
+
+More sizes are in [docs/responsive](docs/responsive/README.md).
+
+## Architecture
+
+Two environments built from the same repository. `main` deploys staging; `release` is
+fast-forwarded to a commit tested on staging and deploys production. Details:
+[architecture](docs/architecture.md) and [deployment](docs/deployment.md).
+
+```mermaid
+flowchart TB
+  browser["Browser<br/>customer, agent, admin"]
+
+  subgraph github["GitHub: soltaniheb23/ClinicDesk"]
+    main["branch main"]
+    release["branch release<br/>fast-forward only"]
+    ci["Actions CI<br/>Server (lint + test)<br/>Client (lint + test + build)"]
+    pages["GitHub Pages<br/>API docs from main"]
+  end
+
+  subgraph staging["Staging"]
+    vs["Vercel client<br/>clinic-desk-sable.vercel.app"]
+    rs["Render API clinicdesk-api<br/>clinicdesk-api-2uh0.onrender.com"]
+    ds[("MongoDB Atlas<br/>staging project")]
+  end
+
+  subgraph production["Production"]
+    vp["Vercel client<br/>clinic-desk-b9eh.vercel.app"]
+    rp["Render API clinicdesk-api-prod<br/>clinicdesk-0g2v.onrender.com"]
+    dp[("MongoDB Atlas<br/>ClinicDesk Production")]
+  end
+
+  sentry["Sentry, org iheb-soltani, EU<br/>projects clinicdesk-client and clinicdesk-api<br/>environments staging and production"]
+  smtp["SMTP: Mailtrap sandbox<br/>staging only, email off in production"]
+
+  browser --> vs
+  browser --> vp
+  vs -->|"HTTPS /api/v1, CORS"| rs
+  vp -->|"HTTPS /api/v1, CORS"| rp
+  rs --> ds
+  rp --> dp
+  rs -->|"new ticket, reply"| smtp
+  vs -.->|errors| sentry
+  vp -.->|errors| sentry
+  rs -.->|errors| sentry
+  rp -.->|errors| sentry
+  main -->|"pull requests, pushes"| ci
+  main -->|"auto-deploy"| vs
+  main -->|"auto-deploy"| rs
+  main -->|"git merge --ff-only after staging test"| release
+  release -->|"auto-deploy"| vp
+  release -->|"auto-deploy"| rp
+  main -->|"spec changes"| pages
 ```
 
-```sh
-cd client
-npm ci
-npm run dev
+A request inside the API passes these steps in the order of `server/src/app.js`:
+
+```mermaid
+flowchart LR
+  req["Request"] --> helmet["helmet"]
+  helmet --> cors["CORS allowlist"]
+  cors --> limits["Rate limits"]
+  limits --> json["express.json<br/>32 KB"]
+  json --> auth["authenticate<br/>requireRole"]
+  auth --> zod["zod validation"]
+  zod --> handler["Route handler<br/>Mongoose"]
+  handler --> res["JSON response"]
+  handler -.->|"unexpected error"| err["Error handler<br/>uniform JSON error"]
+  json -.->|"bad JSON, too large"| err
+  err -.->|"500 only"| sentry["Sentry"]
 ```
 
-The client runs at <http://localhost:5173>; the API health check is at
-<http://localhost:3000/health>.
-The client page at <http://localhost:5173/health-check> requests `/api/v1/hello`
-through the Vite development proxy. Start the server before opening it to see its
-API greeting. The other routes are `/login`, `/register` and `/tickets` (requires
-login); `/` redirects to `/tickets`. Registering or logging in needs the server's
-`MONGODB_URI` and `JWT_SECRET` (see `server/.env.example`).
+`GET /health` answers right after CORS, before the rate limits. The data model is in
+[docs/er-diagram.md](docs/er-diagram.md).
 
-Run checks from each app folder:
+## Tech choices
 
-```sh
-npm run lint
-npm test
-```
+Also in use: React Router, Nodemailer, multer, helmet, express-rate-limit, bcryptjs, ESLint
+and Prettier in both apps, and GitHub Actions for CI. Versions are in `server/package.json`
+and `client/package.json`.
 
-The client also has a production build:
-
-```sh
-npm run build
-```
-
-GitHub Actions runs the server lint and tests (with coverage) and the client lint,
-tests, and build on pull requests targeting `main` or `release` and pushes to `main`.
-
-## Testing and coverage
-
-Server tests use Jest, Supertest and an in-memory MongoDB (mongodb-memory-server), so no
-database or `.env` is needed:
-
-```sh
-cd server
-npm test               # all tests
-npm run test:coverage  # same tests plus a coverage report in server/coverage/
-```
-
-`npm run test:coverage` prints a summary and a per-file table, and writes an HTML report
-to `server/coverage/lcov-report/index.html`. It fails if statements, branches, functions
-or lines drop below **80%** (`coverageThreshold` in `server/package.json`). `src/server.js`
-is left out because it only starts the listener.
-
-In CI, the server job runs `npm run test:coverage`. The summary table is shown on the
-workflow run's **Summary** page, and the full report is attached as the
-**server-coverage** artifact (kept for 14 days).
-
-The client tests use Vitest and Testing Library: `cd client && npm test`.
-
-## Environments
-
-ClinicDesk runs in two environments with the same code but separate services, databases and
-secrets. Releases, rollback and the full variable list per environment are in
-[`docs/deployment.md`](docs/deployment.md).
-
-| | Staging | Production |
+| Choice | Why | Alternative considered |
 |---|---|---|
-| Branch | `main` | `release` (fast-forwarded to a tested commit of `main`, never committed to) |
-| API (Render) | <https://clinicdesk-api-2uh0.onrender.com> (`clinicdesk-api`) | <https://clinicdesk-0g2v.onrender.com> (`clinicdesk-api-prod`) |
-| Client (Vercel) | <https://clinic-desk-sable.vercel.app> | <https://clinic-desk-b9eh.vercel.app> |
-| Database | its own Atlas project | the separate Atlas project "ClinicDesk Production" |
-| Sentry environment | `staging` | `production` |
+| MongoDB Atlas + Mongoose | The project is a MERN stack. Mongoose schemas hold the enums and validators, and `populate` builds the `{ id, name }` user references the API returns. | Not recorded |
+| Express 5 | Rejected promises from `async` route handlers reach the error handler without a `try`/`catch` in every route, so every error leaves in one uniform JSON shape (`server/src/app.js`). | Not recorded |
+| React 19 + Vite | A single-page app on static hosting; Vite's dev proxy forwards `/api` to the local API, and Vitest uses the same config. | Not recorded |
+| JWT in `sessionStorage` | Survives a page refresh but is cleared when the tab closes, which matters on shared clinic computers ([`client/src/auth/session.js`](client/src/auth/session.js)). | `localStorage` (keeps the token on disk); an `httpOnly` cookie is planned ([CD-41](#roadmap-v2), [security review](docs/security-review.md) T4) |
+| GridFS for attachments | Already there and survives deploys; files are only reachable through the API's access check ([decision CD-18](docs/decisions/CD-18-attachment-storage.md)). | Render's disk (ephemeral), a public bucket (skips the access check) |
+| Render + Vercel + Atlas free tiers | All three have free plans, so two full environments run without cost; the limits are written down (cold starts, no backups, the M0 storage quota) ([deployment](docs/deployment.md), [decision CD-18](docs/decisions/CD-18-attachment-storage.md)). | Not recorded |
+| Sentry | Unexpected errors from the API and the browser in one place, scrubbed of personal data, off without a DSN ([monitoring](docs/monitoring.md)). | Not recorded |
+| zod | Every body and query is validated; unknown or operator-style keys such as `status[$ne]` are a `400` ([security review](docs/security-review.md) A03). | Not recorded |
+| Jest + Supertest (server), Vitest + Testing Library (client) | Server tests run against an in-memory MongoDB, so no database or `.env` is needed; Vitest shares the client's Vite setup ([testing](docs/testing.md)). | Not recorded |
 
-`GET /health` on each API answers `{ "status": "ok", "environment": "…", "release": "…" }`
-with the environment and the first 7 characters of the deployed commit.
+## Trade-offs and known limits
 
-The client and server are deployed separately. Set these environment variables in each
-service of each environment, with different values for staging and production (never commit
-real values; [`docs/deployment.md`](docs/deployment.md#variables) lists which must differ):
+- **Rate limits are kept in memory**, which is right for the single API instance but would not
+  be shared across several. Planned: CD-39.
+- **No automatic database backups** on the Atlas free tier. A release that changes data needs
+  a `mongodump` first ([deployment](docs/deployment.md#database-backup-and-restore)).
+- **No client source maps in Sentry**, so browser stack traces point into the minified bundle.
+  Planned: CD-48.
+- **Emails are lost if SMTP is down**: sending is best effort with no retry queue
+  ([notifications](docs/notifications.md#failure-behaviour)). Planned: CD-49.
+- **The session token is in `sessionStorage`** and readable by scripts on the page; the CSP
+  makes XSS much harder but does not remove that. Planned: CD-41.
+- **No password change or reset**, and temporary passwords set by an admin never expire.
+  Planned: CD-38.
+- **No token revocation besides deactivation**: a token stays valid until it expires (1 h by
+  default); deactivating the user blocks it at once ([user management](docs/user-management.md#effect-on-sessions)).
+- **One clinic only**: there is no tenant separation. Planned: CD-37.
+- **Cold starts**: the free Render API sleeps when idle, so the first request can take up to
+  about a minute.
 
-| Where | Variable | Value |
-|---|---|---|
-| Vercel (client) | `VITE_API_URL`  | The Render API URL, no trailing slash 	   |
-| Render (server) | `CLIENT_ORIGIN` | The Vercel URL, no trailing slash 		   |
-| Render (server) | `MONGODB_URI` 	| The MongoDB Atlas connection string (secret) |
-| Render (server) | `SENTRY_DSN` | Optional. The DSN of the Sentry Node.js project ([`docs/monitoring.md`](docs/monitoring.md)) |
-| Vercel (client) | `VITE_SENTRY_DSN` | Optional. The DSN of the Sentry React project; needs a rebuild |
+## Roadmap (v2)
 
-## Error monitoring
+**Planned, not built.** These tickets are in the Trello backlog; none of them is part of v1.
 
-Unexpected errors (API 5xx, uncaught exceptions and unhandled rejections, client render
-errors) are reported to Sentry when `SENTRY_DSN` (Render) or `VITE_SENTRY_DSN` (Vercel) is
-set. Without them monitoring is off and nothing is sent; tests never send anything. Request
-bodies, cookies, query strings, tokens, emails and ticket text are removed before an event
-leaves the app. Setup, the admin-only test route `POST /api/v1/debug/sentry-test` and the
-client test one-liner are in [`docs/monitoring.md`](docs/monitoring.md).
+**Multi-tenancy and scale**
 
-## Security
+- **CD-37 Multi-tenancy (clinic isolation):** v1 serves one clinic; this would let several
+  clinics share ClinicDesk while one clinic can never see another's tickets, comments or
+  users. Chosen design: a shared database, a clinic reference on
+  every record, and one central place that adds the clinic to every query
+  ([how it would fit](docs/architecture.md#how-multi-tenancy-would-fit-cd-37-planned)).
+- **CD-39 Shared rate-limit store for several API instances:** the counters are in memory,
+  per process, so with two or more instances the real limit grows with the number of
+  instances.
 
-The API sends security headers on every response (helmet, with a JSON-only CSP), allows only
-the listed frontend origins (CORS), and rate limits logins, registrations and the whole API.
-The client sends its own headers and CSP from `client/vercel.json`. The OWASP Top 10 review,
-the secret scan and the open findings are in
-[`docs/security-review.md`](docs/security-review.md).
+**Security**
 
-| Variable (server) | Default | Meaning |
-|---|---|---|
-| `CLIENT_ORIGIN` | none | Allowed frontend origins, comma-separated, exact matches only (`https://clinicdesk.vercel.app,https://staging.example.com`). `*` stops the server at startup. |
-| `TRUST_PROXY` | `1` in production, otherwise `false` | Proxy hops in front of the API, so the rate limits see the client's IP. Render needs `1`. `true` is refused. |
-| `TRUST_CF_CONNECTING_IP` | `false` | `true`: the rate limits key on Cloudflare's `CF-Connecting-IP` header (when it is a valid IP address), not on `X-Forwarded-For`. Set `true` on Render. Only for a host that every request reaches through Cloudflare. Anything other than `true` or `false` stops the server at startup. |
-| `DEBUG_CLIENT_IP` | `false` | **Temporary.** `true` logs one line per failed login with the client-IP inputs (see below). |
-| `EMAIL_ENABLED` | `false` | `true` sends email on new tickets and replies ([`docs/notifications.md`](docs/notifications.md)). Then all of the variables below are required, or the server stops at startup. |
-| `SMTP_HOST`, `SMTP_PORT` | none | SMTP server and port (`587` STARTTLS or `465` TLS). Use a sandbox such as Mailtrap on staging. |
-| `SMTP_USER`, `SMTP_PASS` | none | SMTP credentials. Secrets: set them in the hosting dashboard only. |
-| `MAIL_FROM` | none | Sender, for example `ClinicDesk <no-reply@example.com>`. |
-| `APP_URL` | none | The client's http(s) URL, used for the ticket link in emails (for example `https://clinicdesk.vercel.app`). |
-| `JWT_SECRET` | none | At least 32 characters in production. |
-| `SENTRY_DSN` | none (off) | Sentry DSN for error monitoring ([`docs/monitoring.md`](docs/monitoring.md)). Must be an `https://` URL, or the server stops at startup. Set it in the Render dashboard only. |
-| `SENTRY_ENVIRONMENT` | `NODE_ENV` | Optional environment tag in Sentry, for example `staging`. |
-| `RATE_LIMIT_LOGIN_MAX`, `RATE_LIMIT_LOGIN_WINDOW_MS` | 10 per 15 minutes | Failed logins per IP. Successful logins are not counted. |
-| `RATE_LIMIT_REGISTER_MAX`, `RATE_LIMIT_REGISTER_WINDOW_MS` | 5 per hour | Registrations per IP. |
-| `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_GLOBAL_WINDOW_MS` | 300 per 15 minutes | All `/api/v1` requests per IP (`/health` is never limited). |
+- **CD-38 Password change, reset and expiring temporary passwords:** users cannot change a
+  password today, and an admin's temporary password never expires.
+- **CD-40 Per-account login throttling and failed-login alerts:** the login limit is per
+  client address, so an attacker with many addresses can keep guessing one account's
+  password, and bursts of failed logins are recorded but nobody is told.
+- **CD-41 Session token in an httpOnly cookie:** any script on the page can read the token in
+  `sessionStorage`; an `httpOnly` cookie keeps it out of JavaScript entirely.
+- **CD-44 Multi-factor authentication (TOTP) for admins:** admins can create users, change
+  roles and read the audit log, but are protected by a password only.
+- **CD-45 Audit log retention:** nothing is ever removed from the audit log, so it grows
+  without limit, and an attacker can grow it on purpose with failed logins.
 
-Attachment uploads have their own limit of 20 per 15 minutes per IP, with no `RATE_LIMIT_*`
-variable ([`docs/attachments.md`](docs/attachments.md)).
+**Operations**
 
-Limited requests get `429 RATE_LIMITED` with a `Retry-After` header. The counters are kept in
-memory, which suits the single Render instance. The limits are off when `NODE_ENV=test`.
+- **CD-42 Dependency updates and automated dependency checks:** today nothing alerts the team
+  to new security advisories in the dependencies.
+- **CD-43 Pin GitHub Actions to commit SHAs:** a moved or compromised action tag would run new
+  code in CI.
+- **CD-48 Client source maps in Sentry:** browser stack traces point into the minified bundle
+  today, which makes client errors hard to read.
+- **CD-49 Email notifications with a retry queue:** today a failed email is not sent later,
+  so an SMTP outage loses notifications.
 
-### Rate-limit client key (Render and Cloudflare)
+## Run it locally
 
-Every limiter counts per client key, so the key must be one stable value per client that the
-client cannot choose. If a client can change it, every attempt gets a fresh counter and the
-login limit never triggers. If all clients share it, one attacker locks everyone out.
+Node.js 26 (the version CI uses) and a MongoDB database (local, or a free Atlas cluster). Two
+terminals:
 
-On Render, requests pass through Cloudflare and Render's load balancer before they reach the
-API. A client's own `X-Forwarded-For` value stays in that header, and no fixed
-`TRUST_PROXY` hop count picked an entry the client could not choose: with `1` and with `2`,
-14 wrong logins with different `X-Forwarded-For` values all got 401. Cloudflare's `CF-Connecting-IP` header holds the address
-that connected to Cloudflare, and Cloudflare overwrites any value the client sends.
-
-**On Render, set `TRUST_CF_CONNECTING_IP=true` and leave `TRUST_PROXY` as it is** (unset,
-which means `1`). `render.yaml` already does this. The limiters then use `CF-Connecting-IP`
-when it is a bare IPv4 or IPv6 address and fall back to `req.ip` otherwise. IPv6 keys are
-reduced to their /56 network (express-rate-limit's `ipKeyGenerator`), so one client cannot
-rotate through its own IPv6 range.
-
-> **Risk:** `CF-Connecting-IP` is just a request header. It can only be trusted when every
-> request reaches the API through Cloudflare. On a host that can be reached without Cloudflare
-> (local development, another hosting provider, a direct origin address), any client can send
-> its own `CF-Connecting-IP` and get a fresh counter for every attempt. **Never set
-> `TRUST_CF_CONNECTING_IP=true` for a host that is not behind Cloudflare.** It is `false` by
-> default.
-
-**Temporary debug log.** To see what the API receives, set `DEBUG_CLIENT_IP=true` on Render
-and redeploy. Every failed login then logs one line in the Render logs:
-
-```
-[debug-client-ip] failed login {"ip":"…","ips":[…],"xForwardedFor":"…","cfConnectingIp":"…","remoteAddress":"…"}
+```sh
+cd server && npm ci && cp .env.example .env   # set MONGODB_URI and JWT_SECRET in .env
+npm run dev                                    # API on http://localhost:3000 (health: /health)
 ```
 
-It holds `req.ip`, `req.ips`, the `X-Forwarded-For` and `CF-Connecting-IP` headers and the
-socket address, nothing else (no email, password, token or body). Check that
-`cfConnectingIp` is your own public IP, also when you send a fake `CF-Connecting-IP` with curl.
-Then delete `DEBUG_CLIENT_IP` on Render again (unset means `false`); it is not in `render.yaml`.
-The log will be removed once the setup is confirmed.
+```sh
+cd client && npm ci && npm run dev             # app on http://localhost:5173, /api is proxied
+```
 
-The client's CSP (`connect-src` in `client/vercel.json`) allows the staging API at
-`https://clinicdesk-api-2uh0.onrender.com`, the production API at
-`https://clinicdesk-0g2v.onrender.com` and Sentry's ingest hosts
-(`https://*.ingest.sentry.io`, `https://*.ingest.de.sentry.io`,
-`https://*.ingest.us.sentry.io`, see [`docs/monitoring.md`](docs/monitoring.md)). When a Render service URL changes,
-`connect-src` in `client/vercel.json` must be changed too, otherwise the browser blocks all
-API calls.
+The server stops at startup with a clear message when a setting is missing or invalid
+(`server/.env.example` lists them all). Register in the app, then make yourself admin once in
+the database ([user management](docs/user-management.md#creating-the-first-admin)).
 
-## API and data model
+Tests and checks, in each folder: `npm run lint` and `npm test`; the client also has
+`npm run build`. Server tests use an in-memory MongoDB, so they need no database or `.env`
+([testing](docs/testing.md)). Deployment, both environments and rollback:
+[docs/deployment.md](docs/deployment.md).
 
-- Base URL (local): `http://localhost:3000/api/v1`
-- API contract (OpenAPI 3): [`docs/openapi.yaml`](docs/openapi.yaml), published at <https://soltaniheb23.github.io/ClinicDesk/> (see [API documentation](#api-documentation))
-- Data model (ER diagram): [`docs/er-diagram.md`](docs/er-diagram.md)
-- Roles and permissions: [`docs/roles-and-permissions.md`](docs/roles-and-permissions.md)
-- Ticket status workflow: [`docs/status-workflow.md`](docs/status-workflow.md)
-- Ticket assignment: [`docs/assignment.md`](docs/assignment.md)
-- Comments and internal notes: [`docs/comments.md`](docs/comments.md)
-- Ticket list filters, search and sorting: [`docs/ticket-list.md`](docs/ticket-list.md)
-- Admin user management and the first admin: [`docs/user-management.md`](docs/user-management.md)
-- Audit log: [`docs/audit-log.md`](docs/audit-log.md)
-- Team metrics (definitions, range rule, admin-only decision, indexes): [`docs/metrics.md`](docs/metrics.md)
-- Security review (OWASP Top 10): [`docs/security-review.md`](docs/security-review.md)
-- File attachments (limits, type detection, storage, access, headers): [`docs/attachments.md`](docs/attachments.md); storage decision: [`docs/decisions/CD-18-attachment-storage.md`](docs/decisions/CD-18-attachment-storage.md)
-- Error monitoring with Sentry (what is reported and removed, setup, test errors): [`docs/monitoring.md`](docs/monitoring.md)
-- Deployment: staging and production, release checklist, rollback, database backup: [`docs/deployment.md`](docs/deployment.md)
-- Email notifications: [`docs/notifications.md`](docs/notifications.md); change request record: [`docs/change-requests/CD-21.md`](docs/change-requests/CD-21.md)
-- SLA timer (targets, states, who sees them): [`docs/sla.md`](docs/sla.md); change request record: [`docs/change-requests/CD-22.md`](docs/change-requests/CD-22.md)
-- Responsive layout and screenshots: [`docs/responsive/`](docs/responsive/README.md)
+## Documentation
 
-### API documentation
+- [architecture.md](docs/architecture.md): components, environments, release flow, request path, where each concern lives
+- [deployment.md](docs/deployment.md): environments, variables, release checklist, rollback, backups, first-time setup, server settings
+- [openapi.yaml](docs/openapi.yaml): the API contract (OpenAPI 3), published at <https://soltaniheb23.github.io/ClinicDesk/>
+- [api-site/](docs/api-site/package.json): the build of the published Swagger UI page
+- [er-diagram.md](docs/er-diagram.md): the data model
+- [roles-and-permissions.md](docs/roles-and-permissions.md): what each role may do and how it is enforced
+- [status-workflow.md](docs/status-workflow.md): ticket statuses and allowed transitions
+- [assignment.md](docs/assignment.md): claiming, releasing and assigning tickets
+- [comments.md](docs/comments.md): comments, internal notes and the first response
+- [ticket-list.md](docs/ticket-list.md): filters, search, sorting and paging of the ticket list
+- [sla.md](docs/sla.md): SLA targets, states and who sees them
+- [attachments.md](docs/attachments.md): upload limits, type detection, storage and download headers
+- [user-management.md](docs/user-management.md): admin user management, safeguards and the first admin
+- [audit-log.md](docs/audit-log.md): what is recorded, never recorded, and how to read it
+- [metrics.md](docs/metrics.md): team metrics definitions and the admin-only decision
+- [notifications.md](docs/notifications.md): email events, recipients and failure behaviour
+- [monitoring.md](docs/monitoring.md): Sentry setup, what is reported and what is removed
+- [security-review.md](docs/security-review.md): OWASP Top 10 review, rate-limit client key, findings
+- [testing.md](docs/testing.md): what CI runs, server coverage, client testing notes
+- [design-tokens.md](docs/design-tokens.md): colors, typography, spacing and breakpoints
+- [responsive/](docs/responsive/README.md): responsive layout rules and screenshots
+- [wireframes/](docs/wireframes/README.md): the original wireframes of the five main screens
+- [decisions/CD-18-attachment-storage.md](docs/decisions/CD-18-attachment-storage.md): why attachments are stored in GridFS
+- [change-requests/CD-21.md](docs/change-requests/CD-21.md): the email notifications change request
+- [change-requests/CD-22.md](docs/change-requests/CD-22.md): the SLA timer change request
+- [CONTRIBUTING.md](CONTRIBUTING.md): workflow, branch names, commit messages, Definition of Done
 
-The API documentation is published at **<https://soltaniheb23.github.io/ClinicDesk/>** (Swagger
-UI, read only: "Try it out" is off, because the API's CORS rules only allow the ClinicDesk
-clients and a docs page should never ask for a real token). It is rebuilt from
-`docs/openapi.yaml` on every push to `main` that changes the spec
-(`.github/workflows/api-docs.yml`).
+## Author
 
-- **Postman:** **Import**, then paste the raw URL of the spec,
-  `https://raw.githubusercontent.com/soltaniheb23/ClinicDesk/main/docs/openapi.yaml`. Postman
-  builds the collection from the spec, so there is no separate collection to keep in sync.
-- **Run it locally:**
-
-  ```sh
-  cd docs/api-site
-  npm ci
-  npm run build                         # writes docs/api-site/_site
-  python3 -m http.server -d _site 8080  # or any static server; open http://localhost:8080
-  ```
-
-- **Lint the spec:** `npx --yes @redocly/cli@2.84.0 lint` (from the repository root, uses
-  `redocly.yaml`). CI runs it too, and `server/tests/openapiRoutes.test.js` fails when a route
-  is in the code but not in the spec, or the other way round.
-
-## Project management
-Backlog and sprints are tracked on Trello (33 tickets, 3 sprints).
-
-## Status
-In development. Sprint 0 (foundation) in progress.
-
-## Live demo
-Coming soon
-
-## Staging deployment
-
-The staging topology is MongoDB Atlas Free, Render for the API, and Vercel for
-the client. The staging API is described by [`render.yaml`](render.yaml). Production
-was set up by hand and is described in [`docs/deployment.md`](docs/deployment.md#first-time-setup).
-
-1. Create an Atlas free cluster and database user. Add the Render outbound
-	network access as allowed by your Atlas IP access list; for a free Render
-	instance without stable outbound IPs, Atlas may require `0.0.0.0/0`. Use a
-	strong database password and keep the connection string private.
-2. In Render, create a Blueprint from this repository and set `MONGODB_URI` to
-	the Atlas connection string and `CLIENT_ORIGIN` to the final Vercel origin
-	(for example, `https://clinicdesk.vercel.app`). The API health check is
-	`/health`; its hello endpoint is `/api/v1/hello`.
-	`render.yaml` sets `EMAIL_ENABLED=true` and `APP_URL=https://clinic-desk-sable.vercel.app`,
-	so also set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in the
-	Render dashboard (a Mailtrap sandbox on staging). **Until all of them are set, the API
-	stops at startup** with an error that names the missing variables. To run without email,
-	set `EMAIL_ENABLED=false` instead ([`docs/notifications.md`](docs/notifications.md)).
-3. In Vercel, import the repository with `client` as the Root Directory. Set
-	`VITE_API_URL` to the Render API origin (for example,
-	`https://<your-api>.onrender.com`) for the Preview and Production
-	environments, then deploy. The same origin must be listed in `connect-src` in
-	`client/vercel.json`: when the Render service URL changes, `connect-src` must be
-	changed too, otherwise the browser blocks all API calls ("Could not reach the
-	ClinicDesk API").
-4. Open `/health-check` on the Vercel deployment. The page should show `Hello from ClinicDesk API`,
-	confirming the frontend can reach the deployed backend. `client/vercel.json`
-	rewrites every path to `index.html` so client-side routes work on reload.
-5. Open `/register` on the Vercel deployment, create an account, and check that
-	you land on `/tickets` with your name and role in the header. Log out, then log
-	back in at `/login`.
-6. Create the first admin, once per environment: register the account that should
-	become the admin, then set its `role` to `"admin"` in Atlas (**Browse Collections**,
-	`users` collection). Log out and back in. This is the only manual role change. All
-	other agents, admins and role changes are handled in the app at `/admin/users`
-	(**Users** in the top bar). There are no default credentials. See
-	[`docs/user-management.md`](docs/user-management.md#creating-the-first-admin).
-
-The Atlas connection string is staged for future database integration; the
-current application does not yet connect to MongoDB. Configure secrets only in
-the hosting dashboards, never in committed files. Render's free web service can
-sleep when idle, so the first request after inactivity may take longer.
+Iheb Soltani, Hamburg.
