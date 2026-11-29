@@ -395,7 +395,10 @@ in the dashboards.
    `APP_URL=https://clinic-desk-b9eh.vercel.app`, `TRUST_CF_CONNECTING_IP=true`,
    `SENTRY_ENVIRONMENT=production`, `SENTRY_DSN`, and `EMAIL_ENABLED=false` until a real SMTP
    provider is set up.
-3. Its URL is <https://clinicdesk-0g2v.onrender.com>.
+3. Its URL is <https://clinicdesk-0g2v.onrender.com>. The service was first created with the
+   name `clinicdesk` and later renamed to `clinicdesk-api-prod` (bug B2 in
+   [the bug triage](qa/bug-triage.md)). The rename did not change the URL, which is why the
+   URL does not contain `api-prod`.
 
 Why production is not in `render.yaml`: the blueprint already manages the staging service, and
 a blueprint service is matched by its name. Adding `clinicdesk-api-prod` to the file would make
@@ -429,7 +432,8 @@ The staging service must also never be renamed in `render.yaml`, for the same re
 2. The environments `staging` and `production` appear by themselves with the first event from
    each. Filter on **environment** in the Issues list; set alerts for `production`.
 3. In `clinicdesk-client`, **Settings > Security & Privacy > Allowed Domains**: both client
-   domains, `clinic-desk-sable.vercel.app` and `clinic-desk-b9eh.vercel.app`.
+   domains, `clinic-desk-sable.vercel.app` and `clinic-desk-b9eh.vercel.app`, and nothing
+   else (never `*`; see bug B1 in [the bug triage](qa/bug-triage.md)).
 
 ### GitHub
 

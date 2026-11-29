@@ -78,28 +78,40 @@ Client Keys (DSN)**. A DSN looks like `https://<public-key>@o<org-id>.ingest.<re
 
 ### Render (API)
 
-1. In the Render dashboard, open the `clinicdesk-api` service and go to **Environment**.
-2. Set `SENTRY_DSN` to the Node.js project's DSN. `render.yaml` declares the key with
-   `sync: false`, so the value is only ever in the dashboard, never in the repository.
-3. Optional: set `SENTRY_ENVIRONMENT` (for example `staging`). Without it the environment is
-   `NODE_ENV` (`production` on Render). The release is Render's `RENDER_GIT_COMMIT`, set
-   automatically.
+Do this for both Render services: `clinicdesk-api` (staging) and `clinicdesk-api-prod`
+(production, see [deployment](deployment.md#environments)).
+
+1. In the Render dashboard, open the service and go to **Environment**.
+2. Set `SENTRY_DSN` to the Node.js project's DSN (the same DSN on both services). For
+   staging, `render.yaml` declares the key with `sync: false`, so the value is only ever in
+   the dashboard, never in the repository.
+3. Set `SENTRY_ENVIRONMENT`: `staging` (already in `render.yaml`) or `production`. Both
+   services run with `NODE_ENV=production`, so without it their events look the same. The
+   release is Render's `RENDER_GIT_COMMIT`, set automatically.
 4. Save. Render redeploys. A value that is not an `https://` URL stops the API at startup with:
    `Startup error: SENTRY_DSN must be an https URL, the DSN from Sentry (…)`. The value
    itself is never printed. To turn monitoring off, delete the variable or leave it empty.
 
 ### Vercel (client)
 
+Do this in both Vercel projects (staging and production, see
+[deployment](deployment.md#client-vercel)).
+
 1. In the Vercel project (Root Directory `client`), open **Settings > Environment Variables**.
-2. Add `VITE_SENTRY_DSN` with the React project's DSN for **Production** and **Preview**.
+2. Add `VITE_SENTRY_DSN` with the React project's DSN, and `VITE_SENTRY_ENVIRONMENT`
+   (`staging` or `production`). In the production project they are set for **Production**
+   only.
 3. Redeploy. `VITE_*` values are read at build time, so a change needs a new build.
 4. The environment tag is Vercel's `VERCEL_ENV` (`production` or `preview`) and the release
    is `VERCEL_GIT_COMMIT_SHA`. Both are system variables that Vercel provides during the
    build (`client/vite.config.js`). `VITE_SENTRY_ENVIRONMENT` and `VITE_SENTRY_RELEASE`
    override them. Without a commit SHA the release is left out.
-5. In the React project, set **Settings > Security & Privacy > Allowed Domains** to the Vercel
-   domain. The browser DSN is public by design: it is part of the JavaScript bundle. This
-   setting stops other sites from sending events with it.
+5. In the React project (`clinicdesk-client`), **Settings > Security & Privacy > Allowed
+   Domains** is set to the two Vercel domains, `clinic-desk-sable.vercel.app` and
+   `clinic-desk-b9eh.vercel.app`, and nothing else (never `*`). The browser DSN is public by
+   design: it is part of the JavaScript bundle. This setting stops other sites from sending
+   events with it. It used to be `*` (bug B1 in
+   [the bug triage](qa/bug-triage.md)) and was corrected by hand in the Sentry dashboard.
 
 A `VITE_SENTRY_DSN` that is not an `https://` URL leaves monitoring off and logs a warning in
 the browser console.
