@@ -45,6 +45,9 @@ rest is the [roadmap](#roadmap-v2).
 
 ## Features
 
+The problem: clinic staff sent support requests by phone and email, and requests got lost.
+ClinicDesk gives them one place to create, track and resolve tickets.
+
 Everything below is built and deployed. Planned work is under [Roadmap (v2)](#roadmap-v2).
 
 **Customers**
@@ -173,6 +176,10 @@ flowchart LR
 [docs/er-diagram.md](docs/er-diagram.md).
 
 ## Tech choices
+
+Also in use: React Router, Nodemailer, multer, helmet, express-rate-limit, bcryptjs, ESLint
+and Prettier in both apps, and GitHub Actions for CI. Versions are in `server/package.json`
+and `client/package.json`.
 
 | Choice | Why | Alternative considered |
 |---|---|---|
