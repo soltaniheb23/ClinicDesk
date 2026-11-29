@@ -1,3 +1,12 @@
+# STAGING ONLY (CD-28, docs/deployment.md). This blueprint describes the staging API: the
+# Render service clinicdesk-api, which deploys from main. Never rename it: Render matches a
+# blueprint service by its name, so a new name would create a second service.
+#
+# Production is a separate Render service, clinicdesk-api-prod, deployed from the release
+# branch. It was created by hand in the Render dashboard and is NOT in this file: adding it
+# here would make Render create a second production service next to it. Its variables
+# (another MONGODB_URI, JWT_SECRET, CLIENT_ORIGIN and APP_URL, SENTRY_ENVIRONMENT=production)
+# are listed in docs/deployment.md.
 services:
   - type: web
     name: clinicdesk-api
@@ -37,6 +46,7 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # The staging client. Production sets its own APP_URL in its own service.
       - key: APP_URL
         value: https://clinic-desk-sable.vercel.app
       # Error monitoring (CD-25, docs/monitoring.md). Unset or empty: off. Set the DSN in the
@@ -44,3 +54,7 @@ services:
       # URL stops the API at startup.
       - key: SENTRY_DSN
         sync: false
+      # Tells staging and production apart in the shared Sentry projects and in GET /health
+      # (CD-28). Without it the tag is NODE_ENV, which is "production" on both services.
+      - key: SENTRY_ENVIRONMENT
+        value: staging
