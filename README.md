@@ -8,7 +8,8 @@ log.
 [![API docs](https://github.com/soltaniheb23/ClinicDesk/actions/workflows/api-docs.yml/badge.svg?branch=main)](https://soltaniheb23.github.io/ClinicDesk/)
 
 **Live demo:** <https://clinic-desk-b9eh.vercel.app> · **API docs:**
-<https://soltaniheb23.github.io/ClinicDesk/>
+<https://soltaniheb23.github.io/ClinicDesk/> · **Case study:**
+<https://soltaniheb23.github.io/ClinicDesk/case-study/> ([source](docs/case-study.md))
 The API runs on Render's free plan and sleeps when idle, so the first request can take up to
 about a minute.
 
@@ -17,8 +18,9 @@ admin, so staff features are not open to self-registration.
 
 ![The ticket list as an agent: a title search for "printer", status, priority, category, assignee and sort filters, and a table of tickets with status and priority badges, assignee and created date](docs/responsive/ticket-list-1280.png)
 
-**Status:** v1 complete: built in 6 weeks as a simulated mini company (sprints, PRs, CI/CD,
-change requests, production release). Tracked on Trello as tickets CD-1 to CD-49 in sprints
+**Status:** v1 complete: planned as a 6-week simulated mini company (sprints, PRs, CI/CD,
+change requests, production release) and built between 21 and 29 November 2026, from the first
+commit to the production release `4455f0c`. Tracked on Trello as tickets CD-1 to CD-49 in sprints
 0, 1, 2 and Release Week; v1 is CD-1 to CD-36 plus the bug fixes CD-46 and CD-47, and the
 rest is the [roadmap](#roadmap-v2).
 
@@ -281,6 +283,7 @@ Tests and checks, in each folder: `npm run lint` and `npm test`; the client also
 
 ## Documentation
 
+- [case-study.md](docs/case-study.md): the case study (problem, process, decisions, change requests, incidents, lessons), published at <https://soltaniheb23.github.io/ClinicDesk/case-study/>
 - [architecture.md](docs/architecture.md): components, environments, release flow, request path, where each concern lives
 - [deployment.md](docs/deployment.md): environments, variables, release checklist, rollback, backups, first-time setup, server settings
 - [openapi.yaml](docs/openapi.yaml): the API contract (OpenAPI 3), published at <https://soltaniheb23.github.io/ClinicDesk/>
