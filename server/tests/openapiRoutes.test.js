@@ -141,3 +141,84 @@ describe('docs/openapi.yaml matches the Express routes', () => {
     );
   });
 });
+
+describe('docs/openapi.yaml is complete', () => {
+  const spec = parse(readFileSync(SPEC_PATH, 'utf8'));
+  const tagNames = new Set(spec.tags.map((tag) => tag.name));
+  const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
+    HTTP_METHODS.filter((method) => item[method]).map((method) => ({
+      name: `${method.toUpperCase()} ${path}`,
+      path,
+      operation: item[method],
+    })),
+  );
+
+  it('is final: no draft wording, the server version, and the three servers', () => {
+    const { version } = require('../package.json');
+    expect(spec.info.version).toBe(version);
+    expect(spec.info.description).not.toMatch(/draft/i);
+    expect(spec.servers.map((server) => server.url)).toEqual([
+      'https://clinicdesk-0g2v.onrender.com/api/v1',
+      'https://clinicdesk-api-2uh0.onrender.com/api/v1',
+      'http://localhost:3000/api/v1',
+    ]);
+    expect(spec.paths['/health'].servers.map((server) => server.url)).toEqual([
+      'https://clinicdesk-0g2v.onrender.com',
+      'https://clinicdesk-api-2uh0.onrender.com',
+      'http://localhost:3000',
+    ]);
+  });
+
+  it('gives every operation an operationId, a summary, a known tag and its security rule', () => {
+    const problems = [];
+    for (const { name, operation } of operations) {
+      if (!operation.operationId) problems.push(`${name}: no operationId`);
+      if (!operation.summary) problems.push(`${name}: no summary`);
+      if (!operation.tags?.length || !operation.tags.every((tag) => tagNames.has(tag))) {
+        problems.push(`${name}: no tag, or a tag that is not in the tags list`);
+      }
+      if (!Array.isArray(operation.security)) problems.push(`${name}: no explicit security`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('lists the error responses that really occur', () => {
+    const problems = [];
+    for (const { name, path, operation } of operations) {
+      const codes = Object.keys(operation.responses);
+      const isProtected = operation.security.length > 0;
+      if (isProtected && !codes.includes('401')) problems.push(`${name}: no 401`);
+      // The global limiter covers every /api/v1 route; /health is outside it.
+      if (path !== '/health' && !codes.includes('429')) problems.push(`${name}: no 429`);
+      // express.json() runs for every route: a JSON body can be invalid (400) or too large (413).
+      if (operation.requestBody?.content?.['application/json']) {
+        if (!codes.includes('400')) problems.push(`${name}: no 400`);
+        if (!codes.includes('413')) problems.push(`${name}: no 413`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('has examples for the main endpoints', () => {
+    const hasExample = (media) => Boolean(media?.example ?? media?.examples);
+    const json = (path, method, code) =>
+      spec.paths[path][method].responses[code].content['application/json'];
+    expect(hasExample(spec.paths['/auth/login'].post.requestBody.content['application/json'])).toBe(
+      true,
+    );
+    expect(hasExample(json('/auth/login', 'post', '200'))).toBe(true);
+    expect(hasExample(spec.paths['/tickets'].post.requestBody.content['application/json'])).toBe(
+      true,
+    );
+    expect(hasExample(json('/tickets', 'post', '201'))).toBe(true);
+    expect(hasExample(json('/tickets', 'get', '200'))).toBe(true);
+    expect(hasExample(json('/metrics', 'get', '200'))).toBe(true);
+  });
+
+  it('never holds a real-looking token, secret or connection string', () => {
+    const text = readFileSync(SPEC_PATH, 'utf8');
+    expect(text).not.toMatch(/mongodb(\+srv)?:\/\//);
+    expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./);
+    expect(text).not.toMatch(/ingest(\.[a-z]{2})?\.sentry\.io/);
+  });
+});

@@ -3,29 +3,73 @@ info:
   title: ClinicDesk API
   version: 1.0.0
   description: >
-    Helpdesk API for a clinic. Draft contract for ticket CD-5. Endpoints need a
-    bearer token unless they set `security: []`; role rules are in
-    docs/roles-and-permissions.md. Every /api/v1 route may answer 429 RATE_LIMITED
-    (components/responses/RateLimited) once a client exceeds the global limit; login and
-    register also have their own, stricter limits. Unknown paths answer a JSON 404.
+    Helpdesk API for a clinic: tickets, comments and internal notes, attachments, user
+    management, the audit log and team metrics. This is the contract of the deployed API;
+    `server/tests/openapiRoutes.test.js` fails when a route exists in the code but not here,
+    or here but not in the code.
+
+
+    **Authentication.** Endpoints need a bearer token (`Authorization: Bearer <token>`, from
+    POST /auth/login or /auth/register) unless they set `security: []`. Role rules are in
+    docs/roles-and-permissions.md.
+
+
+    **Errors.** Every error has the same shape:
+    `{ "error": { "code": "…", "message": "…", "details": [ { "field", "message" } ] } }`
+    (`details` only for VALIDATION_ERROR). A body that is not valid JSON is a 400
+    VALIDATION_ERROR ("Request body must be valid JSON"); a JSON body over 32 KB is a 413
+    PAYLOAD_TOO_LARGE. Unknown paths and methods answer a JSON 404 NOT_FOUND. An unexpected
+    error is a 500 INTERNAL_ERROR ("Something went wrong") that never includes details.
+
+
+    **Rate limits.** Every /api/v1 route may answer 429 RATE_LIMITED once a client exceeds the
+    global limit; login, register and attachment uploads also have their own, stricter
+    limits. /health is never rate limited.
+
+
+    **CORS.** Browsers may only call the API from the two ClinicDesk clients (staging and
+    production); other origins get no CORS headers. Tools such as curl and Postman are not
+    affected.
+  contact:
+    name: ClinicDesk on GitHub
+    url: https://github.com/soltaniheb23/ClinicDesk
 servers:
+  - url: https://clinicdesk-0g2v.onrender.com/api/v1
+    description: Production (Render service clinicdesk-api-prod, branch release)
+  - url: https://clinicdesk-api-2uh0.onrender.com/api/v1
+    description: Staging (Render service clinicdesk-api, branch main)
   - url: http://localhost:3000/api/v1
     description: Local development
 security:
   - bearerAuth: []
 tags:
+  - name: System
+    description: Health and connectivity checks, without a token.
   - name: Auth
+    description: Register, log in and read the current user.
   - name: Tickets
+    description: Create, list, read, change the status of and assign tickets.
   - name: Comments
+    description: Public comments and internal notes on a ticket.
   - name: Attachments
+    description: Upload, list, download and delete files on a ticket (PNG, JPEG, PDF).
   - name: Users
+    description: The assignee list for agents and admins, and admin user management.
   - name: Admin
+    description: 'Admin-only tools: the audit log, team metrics and the Sentry test error.'
 
 paths:
   /health:
     servers:
+      - url: https://clinicdesk-0g2v.onrender.com
+        description: Production
+      - url: https://clinicdesk-api-2uh0.onrender.com
+        description: Staging
       - url: http://localhost:3000
+        description: Local development
     get:
+      operationId: getHealth
+      tags: [System]
       summary: Health check
       security: []
       description: >
@@ -61,7 +105,10 @@ paths:
 
   /hello:
     get:
-      summary: Staging connectivity check
+      operationId: getHello
+      tags: [System]
+      summary: Connectivity check for the deployed client
+      description: Used by the client's /health-check page to check that it can reach the API.
       security: []
       responses:
         '200':
@@ -74,9 +121,11 @@ paths:
                 properties:
                   message: { type: string }
               example: { message: Hello from ClinicDesk API }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /auth/register:
     post:
+      operationId: register
       tags: [Auth]
       summary: Register a customer
       description: >
@@ -105,7 +154,7 @@ paths:
                   isActive: true
                   createdAt: '2026-12-01T09:00:00.000Z'
                   updatedAt: '2026-12-01T09:00:00.000Z'
-                token: '<jwt>'
+                token: 'eyJ...example'
         '400':
           description: Validation error (VALIDATION_ERROR)
           content:
@@ -124,9 +173,11 @@ paths:
               example:
                 error: { code: EMAIL_TAKEN, message: An account with this email already exists }
         '429': { $ref: '#/components/responses/RateLimited' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
 
   /auth/login:
     post:
+      operationId: login
       tags: [Auth]
       summary: Log in
       description: >
@@ -147,7 +198,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
               example:
-                token: '<jwt>'
+                token: 'eyJ...example'
                 user:
                   id: 6650a1f2c3d4e5f6a7b8c9d0
                   name: Mara Jensen
@@ -174,9 +225,11 @@ paths:
               example:
                 error: { code: INVALID_CREDENTIALS, message: Invalid email or password }
         '429': { $ref: '#/components/responses/RateLimited' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
 
   /auth/me:
     get:
+      operationId: getCurrentUser
       tags: [Auth]
       summary: Current user
       description: >
@@ -204,9 +257,12 @@ paths:
                   createdAt: '2026-12-01T09:00:00.000Z'
                   updatedAt: '2026-12-01T09:00:00.000Z'
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets:
     get:
+      operationId: listTickets
+      security: [ { bearerAuth: [] } ]
       tags: [Tickets]
       summary: List tickets with filters, title search, sorting and pagination
       description: >
@@ -346,7 +402,10 @@ paths:
               example:
                 error: { code: FORBIDDEN, message: You do not have permission to do this }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
+      operationId: createTicket
+      security: [ { bearerAuth: [] } ]
       tags: [Tickets]
       summary: Create a ticket (customer, agent, admin)
       description: >
@@ -400,14 +459,13 @@ paths:
                     - { field: title, message: Title must be at most 120 characters }
                     - { field: category, message: Choose a valid category }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '413':
-          description: Request body larger than 32 KB (PAYLOAD_TOO_LARGE)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets/{id}:
     get:
+      operationId: getTicket
+      security: [ { bearerAuth: [] } ]
       tags: [Tickets]
       summary: Ticket detail (owner, agent, admin)
       description: >
@@ -448,9 +506,12 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example:
                 error: { code: NOT_FOUND, message: Ticket not found }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets/{id}/status:
     patch:
+      operationId: changeTicketStatus
+      security: [ { bearerAuth: [] } ]
       tags: [Tickets]
       summary: Change status (agent, admin; customer may close own resolved ticket)
       description: >
@@ -554,9 +615,13 @@ paths:
                     error:
                       code: STATUS_CONFLICT
                       message: The status was changed by someone else. Reload the ticket and try again.
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets/{id}/assignee:
     patch:
+      operationId: changeTicketAssignee
+      security: [ { bearerAuth: [] } ]
       tags: [Tickets]
       summary: Assign, claim or release a ticket (agent, admin)
       description: >
@@ -669,9 +734,13 @@ paths:
                     error:
                       code: ASSIGNEE_CONFLICT
                       message: The ticket was changed by someone else. Reload the ticket and try again.
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets/{id}/comments:
     get:
+      operationId: listComments
+      security: [ { bearerAuth: [] } ]
       tags: [Comments]
       summary: List comments, oldest first (internal notes hidden from customers)
       description: >
@@ -714,7 +783,10 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example:
                 error: { code: NOT_FOUND, message: Ticket not found }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
+      operationId: createComment
+      security: [ { bearerAuth: [] } ]
       tags: [Comments]
       summary: Add a comment (customer on own ticket, agent, admin)
       description: >
@@ -792,10 +864,14 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example:
                 error: { code: TICKET_CLOSED, message: A closed ticket does not accept comments }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets/{id}/attachments:
     parameters: [ { $ref: '#/components/parameters/TicketId' } ]
     post:
+      operationId: uploadAttachments
+      security: [ { bearerAuth: [] } ]
       tags: [Attachments]
       summary: Upload 1 to 3 files (PNG, JPEG or PDF, at most 2 MB each)
       description: >
@@ -833,10 +909,19 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items]
                 properties:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/Attachment' }
+              example:
+                items:
+                  - id: 6652a1b2c3d4e5f6a7b8c9f1
+                    name: printer error.png
+                    type: image/png
+                    size: 183204
+                    createdAt: '2026-12-01T09:30:00.000Z'
+                    uploadedBy: { id: 6650a1f2c3d4e5f6a7b8c9d0, name: Mara Jensen }
         '400':
           description: >
             VALIDATION_ERROR (no file, another field name, not multipart), TOO_MANY_FILES
@@ -880,6 +965,8 @@ paths:
                 error: { code: FILE_TOO_LARGE, message: Each file must be at most 2 MB. }
         '429': { $ref: '#/components/responses/RateLimited' }
     get:
+      operationId: listAttachments
+      security: [ { bearerAuth: [] } ]
       tags: [Attachments]
       summary: List a ticket's attachments, oldest first
       description: >
@@ -902,15 +989,22 @@ paths:
                     type: image/png
                     size: 183204
                     createdAt: '2026-12-01T09:30:00.000Z'
-                    uploadedBy: { id: 6650c3a1b2c3d4e5f6a7b8c9, name: Mara Jensen }
+                    uploadedBy: { id: 6650a1f2c3d4e5f6a7b8c9d0, name: Mara Jensen }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /tickets/{id}/attachments/{attachmentId}:
     parameters:
       - { $ref: '#/components/parameters/TicketId' }
-      - { name: attachmentId, in: path, required: true, schema: { type: string } }
+      - name: attachmentId
+        in: path
+        required: true
+        description: The attachment id. An invalid id is the same 404 as an unknown one.
+        schema: { type: string }
     get:
+      operationId: downloadAttachment
+      security: [ { bearerAuth: [] } ]
       tags: [Attachments]
       summary: Download an attachment (always as a download, never inline)
       description: >
@@ -946,7 +1040,10 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example:
                 error: { code: NOT_FOUND, message: Attachment not found }
+        '429': { $ref: '#/components/responses/RateLimited' }
     delete:
+      operationId: deleteAttachment
+      security: [ { bearerAuth: [] } ]
       tags: [Attachments]
       summary: Delete an attachment (uploader or admin)
       description: >
@@ -959,9 +1056,12 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /users/agents:
     get:
+      operationId: listAgents
+      security: [ { bearerAuth: [] } ]
       tags: [Users]
       summary: Active agents and admins (agent, admin)
       description: >
@@ -985,9 +1085,12 @@ paths:
                   - { id: 6650c3a1b2c3d4e5f6a7b8c9, name: Lena Berg }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /users:
     get:
+      operationId: listUsers
+      security: [ { bearerAuth: [] } ]
       tags: [Users]
       summary: List users with filters, search and pagination (admin)
       description: >
@@ -1031,7 +1134,10 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
+      operationId: createUser
+      security: [ { bearerAuth: [] } ]
       tags: [Users]
       summary: Create a user with any role (admin)
       description: >
@@ -1067,6 +1173,14 @@ paths:
                 required: [user]
                 properties:
                   user: { $ref: '#/components/schemas/AdminUser' }
+              example:
+                user:
+                  id: 6650c3a1b2c3d4e5f6a7b8c9
+                  name: Lena Berg
+                  email: lena@example.com
+                  role: agent
+                  isActive: true
+                  createdAt: '2026-11-02T09:00:00.000Z'
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1077,9 +1191,13 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example:
                 error: { code: EMAIL_TAKEN, message: An account with this email already exists }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /users/{id}:
     patch:
+      operationId: updateUser
+      security: [ { bearerAuth: [] } ]
       tags: [Users]
       summary: Change a user's role and/or deactivate or reactivate them (admin)
       description: >
@@ -1112,6 +1230,14 @@ paths:
                 required: [user]
                 properties:
                   user: { $ref: '#/components/schemas/AdminUser' }
+              example:
+                user:
+                  id: 6650c3a1b2c3d4e5f6a7b8c9
+                  name: Lena Berg
+                  email: lena@example.com
+                  role: agent
+                  isActive: false
+                  createdAt: '2026-11-02T09:00:00.000Z'
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1147,9 +1273,13 @@ paths:
                     error:
                       code: USER_CONFLICT
                       message: The user was changed by someone else. Reload the list and try again.
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /audit-logs:
     get:
+      operationId: listAuditLogs
+      security: [ { bearerAuth: [] } ]
       tags: [Admin]
       summary: List audit entries, newest first (admin, read only)
       description: >
@@ -1213,9 +1343,12 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /debug/sentry-test:
     post:
+      operationId: sendSentryTestError
+      security: [ { bearerAuth: [] } ]
       tags: [Admin]
       summary: Send a test error to Sentry (admin)
       description: >
@@ -1241,6 +1374,8 @@ paths:
 
   /metrics:
     get:
+      operationId: getMetrics
+      security: [ { bearerAuth: [] } ]
       tags: [Admin]
       summary: Team metrics (admin)
       description: >
@@ -1259,6 +1394,9 @@ paths:
       responses:
         '200':
           description: The metrics
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'private, no-store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Metrics' }
@@ -1285,6 +1423,7 @@ paths:
                   details: [ { field: range, message: 'Range must be one of: 7d, 30d, 90d, all' } ]
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
 components:
   securitySchemes:
@@ -1345,15 +1484,31 @@ components:
           example:
             error: { code: FORBIDDEN, message: You do not have permission to do this }
     NotFound:
-      description: Not found (also used for tickets the user must not see)
+      description: NOT_FOUND. Not found (also used for tickets the user must not see)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: NOT_FOUND, message: Ticket not found }
     ValidationError:
-      description: Validation error
+      description: >
+        VALIDATION_ERROR. A query parameter or body field is invalid, a query parameter is
+        unknown or repeated, or the body is not valid JSON. `details` names each field.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Some fields are invalid
+              details: [ { field: role, message: 'Role must be one of: customer, agent, admin' } ]
+    PayloadTooLarge:
+      description: PAYLOAD_TOO_LARGE. The JSON body is larger than 32 KB.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: PAYLOAD_TOO_LARGE, message: Request body is too large }
   schemas:
     Role: { type: string, enum: [customer, agent, admin] }
     Status: { type: string, enum: [open, in_progress, waiting, resolved, closed] }
@@ -1449,8 +1604,7 @@ components:
         id: { type: string }
         actor:
           description: The user who acted (id and name only); null for a failed login or a deleted user.
-          nullable: true
-          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          allOf: [{ $ref: '#/components/schemas/NullableUserRef' }]
         action: { $ref: '#/components/schemas/AuditAction' }
         entityType: { type: string, enum: [user, ticket] }
         entityId: { type: string, nullable: true, description: Null for a failed login. }
@@ -1474,6 +1628,14 @@ components:
     UserRef:
       type: object
       description: A user as shown inside a ticket. Never includes email or passwordHash.
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    NullableUserRef:
+      type: object
+      nullable: true
+      description: A UserRef, or null (no user, or the account was deleted).
       required: [id, name]
       properties:
         id: { type: string }
@@ -1527,12 +1689,11 @@ components:
         priority: { $ref: '#/components/schemas/Priority' }
         status: { $ref: '#/components/schemas/Status' }
         createdBy:
-          allOf: [ { $ref: '#/components/schemas/UserRef' } ]
-          nullable: true
+          allOf: [ { $ref: '#/components/schemas/NullableUserRef' } ]
           description: null if the creator's account was deleted
         assignee:
-          allOf: [ { $ref: '#/components/schemas/UserRef' } ]
-          nullable: true
+          allOf: [ { $ref: '#/components/schemas/NullableUserRef' } ]
+          description: null while the ticket is unassigned
         firstResponseAt: { type: string, format: date-time, nullable: true }
         resolvedAt: { type: string, format: date-time, nullable: true }
         createdAt: { type: string, format: date-time }
@@ -1576,8 +1737,8 @@ components:
         size: { type: integer, minimum: 1, maximum: 2097152, description: Bytes }
         createdAt: { type: string, format: date-time }
         uploadedBy:
-          allOf: [ { $ref: '#/components/schemas/UserRef' } ]
-          nullable: true
+          allOf: [ { $ref: '#/components/schemas/NullableUserRef' } ]
+          description: null if the uploader's account was deleted
     Metrics:
       type: object
       required: [range, from, generatedAt, openTickets, resolution, perAgent, unassigned, sla]
@@ -1641,9 +1802,10 @@ components:
           properties:
             breachedOpen: { type: integer }
             atRiskOpen: { type: integer }
-    CommentAuthor:
+    NullableCommentAuthor:
       type: object
-      description: A comment author. Never includes email or passwordHash.
+      nullable: true
+      description: A comment author (never email or passwordHash), or null if the account was deleted.
       required: [id, name, role]
       properties:
         id: { type: string }
@@ -1657,8 +1819,7 @@ components:
         ticket: { type: string, description: Ticket id }
         author:
           description: null if the author's account was deleted
-          allOf: [ { $ref: '#/components/schemas/CommentAuthor' } ]
-          nullable: true
+          allOf: [ { $ref: '#/components/schemas/NullableCommentAuthor' } ]
         body: { type: string, maxLength: 2000 }
         internal: { type: boolean, description: Internal notes are never sent to customers }
         createdAt: { type: string, format: date-time }
