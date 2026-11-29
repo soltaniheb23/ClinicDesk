@@ -1,0 +1,10 @@
+# OpenAPI lint for docs/openapi.yaml (CD-29). CI runs it with a pinned version:
+#   npx --yes @redocly/cli@2.84.0 lint
+# The recommended rules, unchanged: errors fail CI, warnings are shown. The warnings left on
+# purpose are listed in docs/deployment.md ("API documentation").
+extends:
+  - recommended
+
+apis:
+  clinicdesk:
+    root: docs/openapi.yaml

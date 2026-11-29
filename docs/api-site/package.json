@@ -1,0 +1,13 @@
+{
+  "name": "clinicdesk-api-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static Swagger UI page for docs/openapi.yaml, published to GitHub Pages (CD-29).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "swagger-ui-dist": "5.36.0"
+  }
+}

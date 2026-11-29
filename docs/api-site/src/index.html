@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Everything is served from this site: no CDN, no external request. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>ClinicDesk API</title>
+    <link rel="icon" type="image/png" href="favicon-32x32.png" />
+    <link rel="stylesheet" href="swagger-ui.css" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>ClinicDesk API <span class="version">v__API_VERSION__</span></h1>
+      <p>
+        The REST API of ClinicDesk, a helpdesk for a small clinic. Generated from
+        <a href="https://github.com/soltaniheb23/ClinicDesk/blob/main/docs/openapi.yaml"
+          ><code>docs/openapi.yaml</code></a
+        >
+        on <code>main</code> (commit <code>__COMMIT__</code>).
+        <a href="https://github.com/soltaniheb23/ClinicDesk">Source on GitHub</a> ·
+        <a href="openapi.yaml">Download the spec</a>
+      </p>
+    </header>
+
+    <section class="notes" aria-label="How to use this page">
+      <div>
+        <h2>"Try it out" is turned off</h2>
+        <p>
+          This page only documents the API; it never sends requests. The API's CORS rules only allow
+          the two ClinicDesk clients (staging and production), so a browser request from this page
+          would be blocked anyway. And a documentation page should never ask for a real login token.
+          To call the API, use curl or Postman.
+        </p>
+      </div>
+      <div>
+        <h2>Import into Postman</h2>
+        <p>
+          In Postman choose <strong>Import</strong>, paste this URL and keep the defaults:
+          <br />
+          <code class="url"
+            >https://raw.githubusercontent.com/soltaniheb23/ClinicDesk/main/docs/openapi.yaml</code
+          >
+          <br />
+          Postman builds a collection from the spec, so there is no separate collection to keep in
+          sync. Set <code>baseUrl</code> to the server you want and send the token from
+          <code>POST /auth/login</code> as a Bearer token. Use staging or local for testing, never
+          production data.
+        </p>
+      </div>
+    </section>
+
+    <main id="swagger-ui"></main>
+
+    <script src="swagger-ui-bundle.js"></script>
+    <script src="init.js"></script>
+  </body>
+</html>

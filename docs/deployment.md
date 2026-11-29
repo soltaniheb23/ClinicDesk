@@ -215,6 +215,26 @@ creates any missing ones when it starts.
 
 Unset the variable when you are done: `unset PROD_MONGODB_URI`.
 
+## API documentation
+
+The API documentation (Swagger UI built from `docs/openapi.yaml`) is published on GitHub Pages
+at <https://soltaniheb23.github.io/ClinicDesk/>. It deploys from **`main`**, not from
+`release`: `.github/workflows/api-docs.yml` runs on every push to `main` that changes the spec,
+the site (`docs/api-site/`), `redocly.yaml` or the workflow, and can be started by hand
+(**Actions > API docs > Run workflow**). So the page can describe a change that is on staging
+but not yet released to production. The page lists both servers and sends no requests.
+
+One-time setup, by hand: **Settings > Pages > Source: GitHub Actions**. The first deploy creates
+the `github-pages` environment.
+
+Redocly lint warnings left on purpose (`npx --yes @redocly/cli@2.84.0 lint`):
+
+- `info-license`: the repository has no license yet, so the spec names none.
+- `no-server-example.com` (twice): the local server `http://localhost:3000` is listed on
+  purpose, for local development.
+- `operation-4xx-response` on `GET /health`: it has no 4xx answer (it is outside the rate
+  limit and takes no input).
+
 ## First-time setup
 
 What was done by hand to create production. No secret values are written here; they are only

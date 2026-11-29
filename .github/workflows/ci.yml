@@ -37,6 +37,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # docs/openapi.yaml (CD-29): errors fail the job, warnings are only shown. The version is
+      # pinned; tests/openapiRoutes.test.js below checks the spec against the real routes.
+      - name: Lint OpenAPI spec
+        working-directory: .
+        run: npx --yes @redocly/cli@2.84.0 lint
+
       # Fails the job if coverage drops below the threshold in server/package.json.
       # shell: bash adds pipefail, so a failing test or threshold still fails the step.
       - name: Test with coverage

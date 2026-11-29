@@ -12,3 +12,6 @@ coverage/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Built API documentation site (docs/api-site, CD-29)
+_site/
