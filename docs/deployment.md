@@ -41,8 +41,8 @@ minute.
 ## Variables
 
 Set every value in the hosting dashboard, never in a committed file. "Must differ" means the
-staging and production values must not be the same. Full descriptions are in the README's
-variable table, [`server/.env.example`](../server/.env.example) and
+staging and production values must not be the same. Full descriptions are in the
+[server settings reference](#server-settings-reference), [`server/.env.example`](../server/.env.example) and
 [`client/.env.example`](../client/.env.example).
 
 ### Server (Render)
@@ -375,7 +375,7 @@ in the dashboards.
 2. A free (M0) cluster in that project.
 3. Its own database user with a new strong password. No user or password is shared with
    staging.
-4. Network access as for staging (README, "Staging deployment", step 1): Render's free
+4. Network access as for staging ([Setting up staging](#setting-up-staging-render-blueprint), step 1): Render's free
    services have no fixed outbound IPs.
 5. After the first deploy: the first admin of production, the same way as on staging (register,
    then set `role` to `"admin"` in **Browse Collections**, `users`;
