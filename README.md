@@ -64,7 +64,7 @@ npm run build
 ```
 
 GitHub Actions runs the server lint and tests (with coverage) and the client lint,
-tests, and build on pull requests targeting `main` and pushes to `main`.
+tests, and build on pull requests targeting `main` or `release` and pushes to `main`.
 
 ## Testing and coverage
 
@@ -88,9 +88,26 @@ workflow run's **Summary** page, and the full report is attached as the
 
 The client tests use Vitest and Testing Library: `cd client && npm test`.
 
-## Staging
+## Environments
 
-The client and server are deployed separately. Set these environment variables in each service (never commit real values):
+ClinicDesk runs in two environments with the same code but separate services, databases and
+secrets. Releases, rollback and the full variable list per environment are in
+[`docs/deployment.md`](docs/deployment.md).
+
+| | Staging | Production |
+|---|---|---|
+| Branch | `main` | `release` (fast-forwarded to a tested commit of `main`, never committed to) |
+| API (Render) | <https://clinicdesk-api-2uh0.onrender.com> (`clinicdesk-api`) | <https://clinicdesk-0g2v.onrender.com> (`clinicdesk-api-prod`) |
+| Client (Vercel) | <https://clinic-desk-sable.vercel.app> | <https://clinic-desk-b9eh.vercel.app> |
+| Database | its own Atlas project | the separate Atlas project "ClinicDesk Production" |
+| Sentry environment | `staging` | `production` |
+
+`GET /health` on each API answers `{ "status": "ok", "environment": "…", "release": "…" }`
+with the environment and the first 7 characters of the deployed commit.
+
+The client and server are deployed separately. Set these environment variables in each
+service of each environment, with different values for staging and production (never commit
+real values; [`docs/deployment.md`](docs/deployment.md#variables) lists which must differ):
 
 | Where | Variable | Value |
 |---|---|---|
@@ -179,10 +196,11 @@ socket address, nothing else (no email, password, token or body). Check that
 Then delete `DEBUG_CLIENT_IP` on Render again (unset means `false`); it is not in `render.yaml`.
 The log will be removed once the setup is confirmed.
 
-The client's CSP (`connect-src` in `client/vercel.json`) allows the API at
-`https://clinicdesk-api-2uh0.onrender.com` and Sentry's ingest hosts
+The client's CSP (`connect-src` in `client/vercel.json`) allows the staging API at
+`https://clinicdesk-api-2uh0.onrender.com`, the production API at
+`https://clinicdesk-0g2v.onrender.com` and Sentry's ingest hosts
 (`https://*.ingest.sentry.io`, `https://*.ingest.de.sentry.io`,
-`https://*.ingest.us.sentry.io`, see [`docs/monitoring.md`](docs/monitoring.md)). When the Render service URL changes,
+`https://*.ingest.us.sentry.io`, see [`docs/monitoring.md`](docs/monitoring.md)). When a Render service URL changes,
 `connect-src` in `client/vercel.json` must be changed too, otherwise the browser blocks all
 API calls.
 
@@ -202,6 +220,7 @@ API calls.
 - Security review (OWASP Top 10): [`docs/security-review.md`](docs/security-review.md)
 - File attachments (limits, type detection, storage, access, headers): [`docs/attachments.md`](docs/attachments.md); storage decision: [`docs/decisions/CD-18-attachment-storage.md`](docs/decisions/CD-18-attachment-storage.md)
 - Error monitoring with Sentry (what is reported and removed, setup, test errors): [`docs/monitoring.md`](docs/monitoring.md)
+- Deployment: staging and production, release checklist, rollback, database backup: [`docs/deployment.md`](docs/deployment.md)
 - Email notifications: [`docs/notifications.md`](docs/notifications.md); change request record: [`docs/change-requests/CD-21.md`](docs/change-requests/CD-21.md)
 - SLA timer (targets, states, who sees them): [`docs/sla.md`](docs/sla.md); change request record: [`docs/change-requests/CD-22.md`](docs/change-requests/CD-22.md)
 - Responsive layout and screenshots: [`docs/responsive/`](docs/responsive/README.md)
@@ -220,7 +239,8 @@ Coming soon
 ## Staging deployment
 
 The staging topology is MongoDB Atlas Free, Render for the API, and Vercel for
-the client. The API deployment is described by [`render.yaml`](render.yaml).
+the client. The staging API is described by [`render.yaml`](render.yaml). Production
+was set up by hand and is described in [`docs/deployment.md`](docs/deployment.md#first-time-setup).
 
 1. Create an Atlas free cluster and database user. Add the Render outbound
 	network access as allowed by your Atlas IP access list; for a free Render
