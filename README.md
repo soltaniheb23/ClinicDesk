@@ -207,7 +207,7 @@ API calls.
 ## API and data model
 
 - Base URL (local): `http://localhost:3000/api/v1`
-- API contract (OpenAPI 3): [`docs/openapi.yaml`](docs/openapi.yaml)
+- API contract (OpenAPI 3): [`docs/openapi.yaml`](docs/openapi.yaml), published at <https://soltaniheb23.github.io/ClinicDesk/> (see [API documentation](#api-documentation))
 - Data model (ER diagram): [`docs/er-diagram.md`](docs/er-diagram.md)
 - Roles and permissions: [`docs/roles-and-permissions.md`](docs/roles-and-permissions.md)
 - Ticket status workflow: [`docs/status-workflow.md`](docs/status-workflow.md)
@@ -225,7 +225,29 @@ API calls.
 - SLA timer (targets, states, who sees them): [`docs/sla.md`](docs/sla.md); change request record: [`docs/change-requests/CD-22.md`](docs/change-requests/CD-22.md)
 - Responsive layout and screenshots: [`docs/responsive/`](docs/responsive/README.md)
 
-To view the API contract as interactive documentation, paste `docs/openapi.yaml` into [Swagger Editor](https://editor.swagger.io).
+### API documentation
+
+The API documentation is published at **<https://soltaniheb23.github.io/ClinicDesk/>** (Swagger
+UI, read only: "Try it out" is off, because the API's CORS rules only allow the ClinicDesk
+clients and a docs page should never ask for a real token). It is rebuilt from
+`docs/openapi.yaml` on every push to `main` that changes the spec
+(`.github/workflows/api-docs.yml`).
+
+- **Postman:** **Import**, then paste the raw URL of the spec,
+  `https://raw.githubusercontent.com/soltaniheb23/ClinicDesk/main/docs/openapi.yaml`. Postman
+  builds the collection from the spec, so there is no separate collection to keep in sync.
+- **Run it locally:**
+
+  ```sh
+  cd docs/api-site
+  npm ci
+  npm run build                         # writes docs/api-site/_site
+  python3 -m http.server -d _site 8080  # or any static server; open http://localhost:8080
+  ```
+
+- **Lint the spec:** `npx --yes @redocly/cli@2.84.0 lint` (from the repository root, uses
+  `redocly.yaml`). CI runs it too, and `server/tests/openapiRoutes.test.js` fails when a route
+  is in the code but not in the spec, or the other way round.
 
 ## Project management
 Backlog and sprints are tracked on Trello (33 tickets, 3 sprints).
