@@ -28,12 +28,36 @@ paths:
     get:
       summary: Health check
       security: []
+      description: >
+        Not rate limited. Names the environment and the deployed commit, so a release or a
+        rollback can be checked with one request (docs/deployment.md). Never returns a secret,
+        hostname, database name or connection string.
       responses:
         '200':
           description: API is running
           content:
             application/json:
-              example: { status: ok }
+              schema:
+                type: object
+                required: [status, environment, release]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  environment:
+                    type: string
+                    description: >
+                      SENTRY_ENVIRONMENT, else NODE_ENV (else development). The same tag as in
+                      Sentry: staging or production on Render.
+                  release:
+                    type: string
+                    nullable: true
+                    maxLength: 7
+                    description: >
+                      The first 7 characters of RENDER_GIT_COMMIT (the deployed commit), or null
+                      when it is not set (local development, tests).
+              example: { status: ok, environment: production, release: '6527525' }
 
   /hello:
     get:
