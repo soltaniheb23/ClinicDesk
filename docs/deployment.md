@@ -245,7 +245,9 @@ Unset the variable when you are done: `unset PROD_MONGODB_URI`.
 The API documentation (Swagger UI built from `docs/openapi.yaml`) is published on GitHub Pages
 at <https://soltaniheb23.github.io/ClinicDesk/>. It deploys from **`main`**, not from
 `release`: `.github/workflows/api-docs.yml` runs on every push to `main` that changes the spec,
-the site (`docs/api-site/`), `redocly.yaml` or the workflow, and can be started by hand
+the case study (`docs/case-study.md`, published at
+<https://soltaniheb23.github.io/ClinicDesk/case-study/>), the site (`docs/api-site/`),
+`redocly.yaml` or the workflow, and can be started by hand
 (**Actions > API docs > Run workflow**). So the page can describe a change that is on staging
 but not yet released to production. The page lists both servers and sends no requests.
 

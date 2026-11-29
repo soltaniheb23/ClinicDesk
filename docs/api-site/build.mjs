@@ -6,6 +6,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildCaseStudy } from './build-case-study.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '_site');
@@ -58,3 +59,7 @@ const { version: swaggerVersion } = JSON.parse(
   readFileSync(join(swaggerDir, 'package.json'), 'utf8'),
 );
 console.log(`Built _site/: ClinicDesk API v${version}, swagger-ui-dist ${swaggerVersion}`);
+
+// The case study (CD-32) at /case-study/.
+const caseStudy = buildCaseStudy(out);
+console.log(`Built _site/case-study/: ${caseStudy.words} words`);
