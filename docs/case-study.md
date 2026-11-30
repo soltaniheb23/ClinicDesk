@@ -1,6 +1,6 @@
 ---
 title: "ClinicDesk: a helpdesk for a small clinic, built as a simulated mini company"
-description: "Case study: how I planned, reviewed and shipped a MERN helpdesk with staging and production, two client change requests, a security review, an incident drill and 1,343 automated tests, with Claude Code as the implementer."
+description: "Case study: how I ran and shipped a MERN helpdesk with staging and production, two client change requests, a security review, an incident drill and 1,343 automated tests, with an AI mentor and Claude Code as the implementer."
 ---
 
 # ClinicDesk: a helpdesk for a small clinic, built as a simulated mini company
@@ -12,11 +12,13 @@ description: "Case study: how I planned, reviewed and shipped a MERN helpdesk wi
 ClinicDesk is a helpdesk for a small clinic: staff report IT, facility and account problems
 as tickets, and agents work them through a status workflow with SLA timers, internal notes
 and an audit log. I ran it as a simulated mini company with sprints, a Trello board, pull
-requests, CI, two client change requests, a production release and an incident drill. I was
-the product owner, reviewer and release manager; Claude Code, an AI coding assistant,
-implemented each ticket on its own branch. Version 1 is live at
-<https://clinic-desk-b9eh.vercel.app> (API docs: <https://soltaniheb23.github.io/ClinicDesk/>).
-It has 1,059 server tests and 284 client tests, and 39 merged pull requests.
+requests, CI, two client change requests, a production release and an incident drill. I ran
+the project, made the decisions, approved and merged every pull request and released to
+production. An AI mentor (Claude, in a chat) drafted the tickets and reviewed the pull
+requests, and Claude Code, an AI coding assistant, implemented each ticket on its own branch.
+Version 1 is live at <https://clinic-desk-b9eh.vercel.app> (API docs:
+<https://soltaniheb23.github.io/ClinicDesk/>). It has 1,059 server tests and 284 client tests,
+and 40 merged pull requests as of 30 November 2026.
 
 ## The problem
 
@@ -33,31 +35,37 @@ Sentry are scrubbed of ticket text and personal data.
 
 ## My role and how I worked
 
-I worked as the product owner, tech lead, reviewer and release manager. Claude Code was the
-implementer.
+I ran the project and made the decisions. Two AI tools did much of the writing: an AI
+assistant (Claude, in a chat) acted as my mentor, and Claude Code was the implementer.
 
 **What I did myself:**
 
-- wrote every Trello ticket with its user story and acceptance criteria;
-- made the decisions: GridFS for attachments, separate staging and production environments,
-  moving multi-tenancy (CD-37) to v2, and the scope of each change request;
-- reviewed every pull request against its card and merged it;
-- set up and released to production, including the dashboard settings in Render, Vercel,
-  MongoDB Atlas and Sentry;
+- ran the project and made the decisions: GridFS for attachments, separate staging and
+  production environments, moving multi-tenancy (CD-37) to v2, the scope of each change
+  request, and dropping the demo video (CD-31);
+- approved and merged every pull request;
+- set up and operated all infrastructure: MongoDB Atlas for staging and production, Render,
+  Vercel, Sentry, GitHub Pages and the `release` branch, including every dashboard setting;
+- released to production;
 - ran the manual regression pass and the incident drill.
+
+**What the AI mentor did:** it drafted the Trello tickets and their acceptance criteria, wrote
+the Claude Code prompt for each ticket, and reviewed each pull request against its card before
+I approved it.
 
 **What Claude Code did:** for each ticket, it read the card and the existing code, created
 the branch, wrote the code, the tests and the docs, ran lint, tests and the build, committed
 in small steps and wrote the pull request description. It never merged anything.
 
-The git history shows this openly. All 159 commits on `main` are under my name; 97 of the 116
-non-merge commits carry a `Co-Authored-By: Claude` trailer, and two commits from the first day
-carry a `Co-authored-by: Copilot` trailer.
+The git history shows this openly. As of 30 November 2026, all 163 commits on `main` are under
+my name; 100 of the 119 non-merge commits carry a `Co-Authored-By: Claude` trailer, and two
+commits from the first day carry a `Co-authored-by: Copilot` trailer.
 
 I think this is a real way of working, not a shortcut. The hard parts of a project like this
 are deciding what to build, writing acceptance criteria that can be checked, saying no to
-scope, and catching what is wrong in a pull request before it reaches users. Those stayed with
-me. The incidents below are proof that the review mattered: an AI implementer, like any
+scope, and catching what is wrong in a pull request before it reaches users. The AI mentor
+helped with the drafting and the review; the decisions, the approval and everything that
+touched a real environment stayed with me. The incidents below are proof that the review mattered: an AI implementer, like any
 developer, ships what the ticket and the reviewer let through.
 
 ## The process
@@ -74,8 +82,8 @@ The rules were the same for every change ([CONTRIBUTING](../CONTRIBUTING.md)):
 - **CI as a required check.** `main` is protected; GitHub Actions runs the server lint, the
   OpenAPI lint and the tests with an 80% coverage threshold, and the client lint, tests and
   build. Both job names are required status checks.
-- **Review against the card.** I checked each acceptance criterion against the diff and the
-  PR description before merging.
+- **Review against the card.** The AI mentor checked each acceptance criterion against the
+  diff and the PR description; I approved and merged.
 - **Staging, then release, then production.** A merge to `main` deploys staging. Once a
   commit is tested there, the `release` branch is fast-forwarded to it, and that deploys
   production ([deployment](deployment.md)). Nobody commits to `release`.
@@ -201,9 +209,9 @@ errors to Sentry (CD-52) and add a readiness check and uptime monitor (CD-53)
 | 284 | client tests in 28 files (Vitest, Testing Library) |
 | 97.85% | server statement coverage (threshold 80%) |
 | 23 | API operations in the OpenAPI contract, checked against the real routes by a test |
-| 39 | merged pull requests on `main`, covering 33 ticket numbers |
-| 159 | commits on `main` (116 without merges) |
-| 49 | tickets on the Trello board, CD-1 to CD-49 |
+| 40 | merged pull requests on `main` as of 30 November 2026, covering 34 ticket numbers |
+| 163 | commits on `main` as of 30 November 2026 (119 without merges) |
+| 53 | tickets on the Trello board, CD-1 to CD-53 |
 | 10/10 | steps of the manual regression pass that passed (14 of the 38 scripted cases) |
 | 15 | rows in the bug triage, none of them "Must" |
 
