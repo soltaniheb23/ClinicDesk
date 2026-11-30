@@ -18,11 +18,13 @@ admin, so staff features are not open to self-registration.
 
 ![The ticket list as an agent: a title search for "printer", status, priority, category, assignee and sort filters, and a table of tickets with status and priority badges, assignee and created date](docs/responsive/ticket-list-1280.png)
 
-**Status:** v1 complete: planned as a 6-week simulated mini company (sprints, PRs, CI/CD,
-change requests, production release) and built between 21 and 29 November 2026, from the first
-commit to the production release `4455f0c`. Tracked on Trello as tickets CD-1 to CD-49 in sprints
-0, 1, 2 and Release Week; v1 is CD-1 to CD-36 plus the bug fixes CD-46 and CD-47, and the
-rest is the [roadmap](#roadmap-v2).
+**Status:** v1.0.0 released ([release notes](docs/release-notes/v1.0.0.md) ·
+[changelog](CHANGELOG.md) · [retro](docs/retro.md)): planned as a 6-week simulated mini company
+(sprints, PRs, CI/CD, change requests, production release) and built between 21 and 29 November
+2026, from the first commit to the production release `4455f0c`. Tracked on Trello as tickets
+CD-1 to CD-53 in sprints 0, 1, 2 and Release Week; v1 is CD-1 to CD-36 without the dropped demo
+video (CD-31), plus the bug fixes CD-46 and CD-47, and the rest is the
+[roadmap](#roadmap-v2).
 
 ## Highlights
 
@@ -283,6 +285,9 @@ Tests and checks, in each folder: `npm run lint` and `npm test`; the client also
 
 ## Documentation
 
+- [release-notes/v1.0.0.md](docs/release-notes/v1.0.0.md): the v1.0.0 release notes: what shipped, known issues, environments, how to verify
+- [CHANGELOG.md](CHANGELOG.md): the changelog (Keep a Changelog), one entry per release
+- [retro.md](docs/retro.md): the v1.0.0 retrospective: what went well, what didn't, start, stop, continue
 - [case-study.md](docs/case-study.md): the case study (problem, process, decisions, change requests, incidents, lessons), published at <https://soltaniheb23.github.io/ClinicDesk/case-study/>
 - [architecture.md](docs/architecture.md): components, environments, release flow, request path, where each concern lives
 - [deployment.md](docs/deployment.md): environments, variables, release checklist, rollback, backups, first-time setup, server settings
